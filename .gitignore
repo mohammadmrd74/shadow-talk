@@ -1,2 +1,5 @@
 *.zip
+dist/
+.env.publish
+*.swp
 .DS_Store
