@@ -3,10 +3,14 @@
  */
 
 const ShadowUI = (() => {
+  const CLOSE_ICON = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>';
+  const MIC_ICON = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg>';
+
   let overlay = null;
   // Dragged position, kept for the session so it survives re-renders and
   // SPA re-inits. Null until the user first drags the panel.
   let savedPos = null;
+  let savedSize = null;
   let dragState = null;
 
   /**
@@ -20,8 +24,22 @@ const ShadowUI = (() => {
     overlay.classList.add('st-hidden');
     document.body.appendChild(overlay);
     _initDrag();
+    _initResize();
     _applySavedPos();
     return overlay;
+  }
+
+  /**
+   * Switch from bottom/right anchoring to left/top so the panel can be
+   * dragged freely and resized from its bottom-right corner.
+   */
+  function _pinTopLeft() {
+    const rect = overlay.getBoundingClientRect();
+    overlay.style.left = rect.left + 'px';
+    overlay.style.top = rect.top + 'px';
+    overlay.style.right = 'auto';
+    overlay.style.bottom = 'auto';
+    return rect;
   }
 
   /**
@@ -35,18 +53,31 @@ const ShadowUI = (() => {
       if (e.target.closest('button')) return; // let close/stop buttons work
 
       e.preventDefault();
-      const rect = overlay.getBoundingClientRect();
+      const rect = _pinTopLeft();
       dragState = { dx: e.clientX - rect.left, dy: e.clientY - rect.top };
-
-      // Switch from bottom/right anchoring to left/top so we can move freely.
-      overlay.style.left = rect.left + 'px';
-      overlay.style.top = rect.top + 'px';
-      overlay.style.right = 'auto';
-      overlay.style.bottom = 'auto';
 
       document.addEventListener('mousemove', _onDragMove);
       document.addEventListener('mouseup', _onDragEnd);
     });
+  }
+
+  /**
+   * The native CSS resize grip only targets the overlay itself (children
+   * cover the rest of it), so a mousedown there means a resize is starting.
+   */
+  function _initResize() {
+    overlay.addEventListener('mousedown', (e) => {
+      if (e.target !== overlay) return;
+      _pinTopLeft();
+      overlay.style.maxHeight = 'calc(100vh - 20px)';
+      overlay.style.maxWidth = 'calc(100vw - 20px)';
+    });
+    new ResizeObserver(() => {
+      if (overlay && overlay.style.height) {
+        savedSize = { width: overlay.style.width, height: overlay.style.height };
+        savedPos = { left: parseFloat(overlay.style.left), top: parseFloat(overlay.style.top) };
+      }
+    }).observe(overlay);
   }
 
   function _onDragMove(e) {
@@ -67,7 +98,14 @@ const ShadowUI = (() => {
   }
 
   function _applySavedPos() {
-    if (!savedPos || !overlay) return;
+    if (!overlay) return;
+    if (savedSize) {
+      overlay.style.width = savedSize.width;
+      overlay.style.height = savedSize.height;
+      overlay.style.maxHeight = 'calc(100vh - 20px)';
+      overlay.style.maxWidth = 'calc(100vw - 20px)';
+    }
+    if (!savedPos) return;
     overlay.style.left = savedPos.left + 'px';
     overlay.style.top = savedPos.top + 'px';
     overlay.style.right = 'auto';
@@ -107,15 +145,15 @@ const ShadowUI = (() => {
     overlay.innerHTML = `
       <div class="st-header">
         <span class="st-header-title">Shadow Talk</span>
-        <button class="st-close-btn" data-action="close">&times;</button>
+        <button class="st-close-btn" data-action="close" aria-label="Close">${CLOSE_ICON}</button>
       </div>
       <div class="st-body">
         <div class="st-start">
           <div class="st-start-text">
             Practice speaking by shadowing this video sentence by sentence.
           </div>
-          <div style="margin-bottom: 12px;">
-            <label class="st-sentence-label" for="st-lang-select">Language</label>
+          <div class="st-field">
+            <label class="st-label" for="st-lang-select">Language</label>
             <select id="st-lang-select" class="st-select">
               <option value="en-US">English (US)</option>
               <option value="en-GB">English (UK)</option>
@@ -139,7 +177,7 @@ const ShadowUI = (() => {
               <option value="fa-IR">Persian (Farsi)</option>
             </select>
           </div>
-          <button class="st-btn st-btn-primary" data-action="start" style="width: 100%;">
+          <button class="st-btn st-btn-primary st-btn-block" data-action="start">
             Start Shadowing
           </button>
         </div>
@@ -161,12 +199,12 @@ const ShadowUI = (() => {
     overlay.innerHTML = `
       <div class="st-header">
         <span class="st-header-title">Shadow Talk</span>
-        <button class="st-close-btn" data-action="close">&times;</button>
+        <button class="st-close-btn" data-action="close" aria-label="Close">${CLOSE_ICON}</button>
       </div>
       <div class="st-body">
         <div class="st-status">
           <span class="st-status-dot st-playing"></span>
-          Loading transcript...
+          Loading transcript…
         </div>
       </div>
     `;
@@ -181,7 +219,7 @@ const ShadowUI = (() => {
     overlay.innerHTML = `
       <div class="st-header">
         <span class="st-header-title">Shadow Talk</span>
-        <button class="st-close-btn" data-action="close">&times;</button>
+        <button class="st-close-btn" data-action="close" aria-label="Close">${CLOSE_ICON}</button>
       </div>
       <div class="st-body">
         <div class="st-error">${_escapeHtml(message)}</div>
@@ -208,22 +246,33 @@ const ShadowUI = (() => {
       <div class="st-header">
         <span class="st-header-title">Shadow Talk</span>
         <span class="st-header-info">${sentenceIndex + 1} / ${totalSentences}</span>
-        <button class="st-close-btn" data-action="stop">&times;</button>
+        <button class="st-close-btn" data-action="stop" aria-label="Close">${CLOSE_ICON}</button>
       </div>
       <div class="st-body">
         ${_renderProgress(sentenceIndex, totalSentences)}
         <div class="st-status">
           <span class="st-status-dot st-playing"></span>
-          Listening to sentence...
+          Listening to sentence…
         </div>
         <div class="st-sentence">
-          <div class="st-sentence-label">Upcoming</div>
+          <div class="st-label">Upcoming</div>
           <div class="st-sentence-text">${_escapeHtml(sentence.text)}</div>
         </div>
       </div>
     `;
 
     overlay.querySelector('[data-action="stop"]').onclick = onStop;
+  }
+
+  /**
+   * Reflect the video's play/pause state on the playing screen.
+   */
+  function setPaused(paused) {
+    const status = overlay && overlay.querySelector('.st-status');
+    if (!status) return;
+    status.innerHTML = paused
+      ? '<span class="st-status-dot"></span>Paused — play the video to continue'
+      : '<span class="st-status-dot st-playing"></span>Listening to sentence…';
   }
 
   /**
@@ -235,22 +284,24 @@ const ShadowUI = (() => {
       <div class="st-header">
         <span class="st-header-title">Shadow Talk</span>
         <span class="st-header-info">${sentenceIndex + 1} / ${totalSentences}</span>
-        <button class="st-close-btn" data-action="stop">&times;</button>
+        <button class="st-close-btn" data-action="stop" aria-label="Close">${CLOSE_ICON}</button>
       </div>
       <div class="st-body">
         ${_renderProgress(sentenceIndex, totalSentences)}
         <div class="st-sentence">
-          <div class="st-sentence-label">Repeat this sentence</div>
+          <div class="st-label">Repeat this sentence</div>
           <div class="st-sentence-text">${_escapeHtml(sentence.text)}</div>
         </div>
         <div class="st-mic">
-          <span class="st-mic-icon">&#127908;</span>
-          Listening... Speak now!
+          <span class="st-mic-icon">${MIC_ICON}</span>
+          Listening… speak now
         </div>
         <div class="st-sentence">
-          <div class="st-sentence-label">You're saying</div>
-          <div class="st-sentence-text st-live-text" style="color: #888; font-style: italic;">...</div>
+          <div class="st-label">You're saying</div>
+          <div class="st-sentence-text st-live-text">…</div>
         </div>
+      </div>
+      <div class="st-footer">
         <div class="st-buttons">
           <button class="st-btn st-btn-primary" data-action="done">Done</button>
           <button class="st-btn st-btn-secondary" data-action="replay">Replay</button>
@@ -297,7 +348,7 @@ const ShadowUI = (() => {
       <div class="st-header">
         <span class="st-header-title">Shadow Talk</span>
         <span class="st-header-info">${sentenceIndex + 1} / ${totalSentences}</span>
-        <button class="st-close-btn" data-action="stop">&times;</button>
+        <button class="st-close-btn" data-action="stop" aria-label="Close">${CLOSE_ICON}</button>
       </div>
       <div class="st-body">
         ${_renderProgress(sentenceIndex + 1, totalSentences)}
@@ -306,13 +357,15 @@ const ShadowUI = (() => {
           <div class="st-score-label">${scoreLabel} (${result.matchedCount}/${result.totalCount} words)</div>
         </div>
         <div class="st-sentence">
-          <div class="st-sentence-label">Original</div>
+          <div class="st-label">Original</div>
           <div class="st-sentence-text">${_renderWordDiff(result.words)}</div>
         </div>
         <div class="st-sentence">
-          <div class="st-sentence-label">You said</div>
+          <div class="st-label">You said</div>
           <div class="st-sentence-text">${_renderUserWords(result.userWords)}</div>
         </div>
+      </div>
+      <div class="st-footer">
         <div class="st-countdown ${autoAdvance ? '' : 'st-hidden'}">
           <div class="st-countdown-fill"></div>
         </div>
@@ -412,7 +465,7 @@ const ShadowUI = (() => {
     overlay.innerHTML = `
       <div class="st-header">
         <span class="st-header-title">Shadow Talk</span>
-        <button class="st-close-btn" data-action="close">&times;</button>
+        <button class="st-close-btn" data-action="close" aria-label="Close">${CLOSE_ICON}</button>
       </div>
       <div class="st-body">
         <div class="st-score">
@@ -473,6 +526,7 @@ const ShadowUI = (() => {
     renderLoading,
     renderError,
     renderPlaying,
+    setPaused,
     renderListening,
     renderScore,
     renderComplete,

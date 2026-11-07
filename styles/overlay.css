@@ -1,98 +1,161 @@
-/* Shadow Talk — Overlay panel styles */
+/* Shadow Talk — Overlay panel styles
+ *
+ * Matches YouTube's own UI using YouTube's light/dark palette values.
+ * YouTube marks dark mode with html[dark]; its CSS variable names get renamed
+ * between redesigns, so the values are copied here instead of referenced.
+ */
 
 #shadow-talk-overlay {
+  --st-bg: #fff;
+  --st-text: #0f0f0f;
+  --st-text-2: #606060;
+  --st-inverse: #fff;
+  --st-chip: rgba(0, 0, 0, 0.05);
+  --st-chip-hover: rgba(0, 0, 0, 0.1);
+  --st-divider: rgba(0, 0, 0, 0.1);
+  --st-red: #f03;
+  --st-blue: #065fd4;
+  --st-primary-hover: #3f3f3f;
+  --st-good: #1e8e3e;
+  --st-close: #b06000;
+  --st-bad: #cc0000;
+  --st-shadow: 0 4px 32px rgba(0, 0, 0, 0.1);
+
   position: fixed;
   bottom: 80px;
   right: 20px;
   width: 400px;
   max-height: 500px;
-  background: #1a1a2e;
-  color: #eee;
+  min-width: 300px;
+  min-height: 160px;
+  display: flex;
+  flex-direction: column;
+  resize: both;
+  background: var(--st-bg);
+  color: var(--st-text);
   border-radius: 12px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
-  font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+  box-shadow: var(--st-shadow);
+  font-family: 'Roboto', 'Arial', sans-serif;
   font-size: 14px;
+  line-height: 20px;
   z-index: 99999;
   overflow: hidden;
-  transition: opacity 0.2s ease;
+}
+
+html[dark] #shadow-talk-overlay {
+  --st-bg: #282828;
+  --st-text: #f1f1f1;
+  --st-text-2: #aaa;
+  --st-inverse: #0f0f0f;
+  --st-chip: rgba(255, 255, 255, 0.1);
+  --st-chip-hover: rgba(255, 255, 255, 0.2);
+  --st-divider: rgba(255, 255, 255, 0.2);
+  --st-blue: #3ea6ff;
+  --st-primary-hover: #d9d9d9;
+  --st-good: #2ba640;
+  --st-close: #f9ab00;
+  --st-bad: #ff4e45;
+  --st-shadow: 0 4px 32px rgba(0, 0, 0, 0.6);
 }
 
 #shadow-talk-overlay.st-hidden {
   display: none;
 }
 
+#shadow-talk-overlay * {
+  box-sizing: border-box;
+}
+
 /* Header */
 .st-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px;
-  background: #16213e;
-  border-bottom: 1px solid #0f3460;
+  gap: 8px;
+  min-height: 52px;
+  padding: 6px 6px 6px 16px;
+  border-bottom: 1px solid var(--st-divider);
   cursor: move;
   user-select: none;
+  flex-shrink: 0;
 }
 
 .st-header-title {
-  font-size: 15px;
-  font-weight: 600;
-  color: #e94560;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 22px;
 }
 
 .st-header-info {
-  font-size: 12px;
-  color: #888;
+  font-size: 14px;
+  color: var(--st-text-2);
 }
 
 .st-close-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-left: auto;
+  padding: 0;
   background: none;
   border: none;
-  color: #888;
-  font-size: 20px;
+  border-radius: 50%;
+  color: var(--st-text);
+  fill: currentColor;
   cursor: pointer;
-  padding: 0 4px;
-  line-height: 1;
 }
 
 .st-close-btn:hover {
-  color: #e94560;
+  background: var(--st-chip-hover);
 }
 
 /* Body */
 .st-body {
-  padding: 16px;
+  padding: 12px 16px 16px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--st-text-2) transparent;
 }
 
-/* Status indicator */
+/* Action bar pinned below the scrolling body so buttons never get clipped */
+.st-footer {
+  flex-shrink: 0;
+  padding: 12px 16px 16px;
+  border-top: 1px solid var(--st-divider);
+}
+
+.st-footer .st-buttons {
+  margin-top: 0;
+}
+
+.st-footer .st-countdown {
+  margin: 0 0 12px;
+}
+
+/* Status line */
 .st-status {
   display: flex;
   align-items: center;
   gap: 8px;
   margin-bottom: 12px;
-  font-size: 13px;
-  color: #aaa;
+  color: var(--st-text-2);
 }
 
 .st-status-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #555;
+  background: var(--st-text-2);
   flex-shrink: 0;
 }
 
-.st-status-dot.st-playing {
-  background: #4ecca3;
-  animation: st-pulse 1.5s infinite;
-}
-
+.st-status-dot.st-playing,
 .st-status-dot.st-listening {
-  background: #e94560;
-  animation: st-pulse 0.8s infinite;
-}
-
-.st-status-dot.st-scored {
-  background: #f0c040;
+  background: var(--st-red);
+  animation: st-pulse 1.5s infinite;
 }
 
 @keyframes st-pulse {
@@ -100,78 +163,82 @@
   50% { opacity: 0.4; }
 }
 
-/* Sentence display */
+/* Sentence cards (styled like YouTube's description box) */
 .st-sentence {
-  background: #16213e;
-  border-radius: 8px;
+  background: var(--st-chip);
+  border-radius: 12px;
   padding: 12px;
   margin-bottom: 12px;
-  line-height: 1.6;
-  min-height: 44px;
 }
 
-.st-sentence-label {
-  font-size: 11px;
-  color: #666;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  margin-bottom: 6px;
+.st-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--st-text-2);
+  margin-bottom: 4px;
 }
 
 .st-sentence-text {
-  font-size: 15px;
-  color: #ddd;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.st-live-text {
+  color: var(--st-text-2);
 }
 
 /* Word diff colors */
 .st-word-correct {
-  color: #4ecca3;
+  color: var(--st-good);
 }
 
 .st-word-close {
-  color: #f0c040;
+  color: var(--st-close);
 }
 
 .st-word-missed {
-  color: #e94560;
+  color: var(--st-bad);
   text-decoration: line-through;
 }
 
 .st-word-extra {
-  color: #888;
+  color: var(--st-text-2);
   font-style: italic;
 }
 
-/* Score display */
+/* Score */
 .st-score {
   text-align: center;
-  margin: 12px 0;
+  margin: 8px 0 16px;
 }
 
 .st-score-number {
   font-size: 36px;
   font-weight: 700;
+  line-height: 44px;
 }
 
 .st-score-number.st-score-great {
-  color: #4ecca3;
+  color: var(--st-good);
 }
 
 .st-score-number.st-score-good {
-  color: #f0c040;
+  color: var(--st-close);
 }
 
 .st-score-number.st-score-poor {
-  color: #e94560;
+  color: var(--st-bad);
 }
 
 .st-score-label {
   font-size: 12px;
-  color: #888;
-  margin-top: 2px;
+  line-height: 18px;
+  color: var(--st-text-2);
 }
 
-/* Progress bar */
+/* Progress bar (YouTube player red) */
 .st-progress {
   display: flex;
   align-items: center;
@@ -181,32 +248,28 @@
 
 .st-progress-bar {
   flex: 1;
-  height: 4px;
-  background: #333;
-  border-radius: 2px;
+  height: 3px;
+  background: var(--st-divider);
   overflow: hidden;
 }
 
 .st-progress-fill {
   height: 100%;
-  background: #e94560;
-  border-radius: 2px;
+  background: var(--st-red);
   transition: width 0.3s ease;
 }
 
 .st-progress-text {
-  font-size: 11px;
-  color: #888;
+  font-size: 12px;
+  color: var(--st-text-2);
   white-space: nowrap;
 }
 
 /* Auto-advance countdown bar (drains over the score-scaled delay) */
 .st-countdown {
   height: 3px;
-  background: #333;
-  border-radius: 2px;
+  background: var(--st-divider);
   overflow: hidden;
-  margin-top: 4px;
 }
 
 .st-countdown.st-hidden {
@@ -216,28 +279,56 @@
 .st-countdown-fill {
   height: 100%;
   width: 100%;
-  background: #4ecca3;
-  border-radius: 2px;
+  background: var(--st-text);
 }
 
-/* Auto-continue toggle */
+/* Auto-continue toggle (YouTube-style switch) */
 .st-auto-toggle {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-top: 10px;
-  font-size: 12px;
-  color: #888;
+  gap: 12px;
+  margin-top: 12px;
+  color: var(--st-text);
   cursor: pointer;
   user-select: none;
 }
 
 .st-auto-toggle input {
+  appearance: none;
+  position: relative;
+  flex-shrink: 0;
+  width: 36px;
+  height: 14px;
+  margin: 0 3px;
+  border-radius: 7px;
+  background: var(--st-chip-hover);
   cursor: pointer;
-  accent-color: #4ecca3;
+  transition: background 0.1s ease;
 }
 
-/* Buttons */
+.st-auto-toggle input::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: -3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #f1f1f1;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  transition: transform 0.1s ease, background 0.1s ease;
+}
+
+.st-auto-toggle input:checked {
+  background: color-mix(in srgb, var(--st-blue) 50%, transparent);
+}
+
+.st-auto-toggle input:checked::before {
+  transform: translateX(22px);
+  background: var(--st-blue);
+}
+
+/* Buttons (YouTube pill buttons) */
 .st-buttons {
   display: flex;
   gap: 8px;
@@ -246,35 +337,34 @@
 
 .st-btn {
   flex: 1;
-  padding: 10px 12px;
+  height: 36px;
+  padding: 0 16px;
   border: none;
-  border-radius: 8px;
-  font-size: 13px;
+  border-radius: 18px;
+  font-family: inherit;
+  font-size: 14px;
   font-weight: 500;
+  line-height: 36px;
+  white-space: nowrap;
   cursor: pointer;
-  transition: background 0.15s ease, transform 0.1s ease;
-}
-
-.st-btn:active {
-  transform: scale(0.97);
 }
 
 .st-btn-primary {
-  background: #e94560;
-  color: #fff;
+  background: var(--st-text);
+  color: var(--st-inverse);
 }
 
 .st-btn-primary:hover {
-  background: #d63851;
+  background: var(--st-primary-hover);
 }
 
 .st-btn-secondary {
-  background: #2a2a4a;
-  color: #ccc;
+  background: var(--st-chip);
+  color: var(--st-text);
 }
 
 .st-btn-secondary:hover {
-  background: #353560;
+  background: var(--st-chip-hover);
 }
 
 .st-btn:disabled {
@@ -282,60 +372,83 @@
   cursor: not-allowed;
 }
 
-/* Mic indicator */
+.st-btn:focus-visible,
+.st-close-btn:focus-visible,
+.st-select:focus-visible {
+  outline: 2px solid var(--st-blue);
+  outline-offset: 2px;
+}
+
+.st-btn-block {
+  width: 100%;
+}
+
+/* Mic indicator (like YouTube voice search) */
 .st-mic {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 16px;
-  color: #e94560;
-  font-size: 13px;
+  gap: 8px;
+  padding: 8px 0 16px;
+  color: var(--st-text-2);
 }
 
 .st-mic-icon {
-  font-size: 24px;
-  animation: st-pulse 0.8s infinite;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--st-red);
+  fill: #fff;
+  animation: st-mic-ring 1.5s infinite;
+}
+
+@keyframes st-mic-ring {
+  0% { box-shadow: 0 0 0 0 rgba(255, 0, 0, 0.35); }
+  100% { box-shadow: 0 0 0 14px rgba(255, 0, 0, 0); }
 }
 
 /* Error message */
 .st-error {
-  background: #3a1a2e;
-  border: 1px solid #e94560;
-  border-radius: 8px;
-  padding: 12px;
-  color: #e94560;
-  font-size: 13px;
+  color: var(--st-bad);
   margin-bottom: 12px;
 }
 
-/* Language select dropdown */
+/* Language select */
+.st-field {
+  margin-bottom: 16px;
+}
+
 .st-select {
   width: 100%;
-  padding: 8px 10px;
-  background: #16213e;
-  color: #ddd;
-  border: 1px solid #0f3460;
-  border-radius: 6px;
-  font-size: 13px;
+  height: 36px;
+  padding: 0 12px;
+  background: var(--st-chip);
+  color: var(--st-text);
+  border: none;
+  border-radius: 8px;
   font-family: inherit;
-  margin-top: 4px;
+  font-size: 14px;
   cursor: pointer;
-  outline: none;
 }
 
-.st-select:focus {
-  border-color: #e94560;
+.st-select:hover {
+  background: var(--st-chip-hover);
 }
 
-/* Initial state / start screen */
+.st-select option {
+  background: var(--st-bg);
+  color: var(--st-text);
+}
+
+/* Start screen */
 .st-start {
-  text-align: center;
-  padding: 20px 0;
+  padding: 4px 0;
 }
 
 .st-start-text {
-  color: #aaa;
+  color: var(--st-text-2);
   margin-bottom: 16px;
-  font-size: 13px;
 }

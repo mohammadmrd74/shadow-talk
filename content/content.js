@@ -12,6 +12,12 @@
   // Auto-advance to the next sentence after showing the score. Session-only
   // (resets to true each session); toggled from the score screen.
   let autoAdvance = true;
+  // What the session is doing: 'idle' | 'playing' (video plays the sentence)
+  // | 'listening' (user speaks) | 'score' (result shown).
+  let phase = 'idle';
+  // Bumped per listen so a late result from an aborted listen is ignored.
+  let listenToken = 0;
+  let boundVideo = null;
 
   /**
    * Initialize: create UI overlay, show start screen.
@@ -56,19 +62,84 @@
       return;
     }
 
+    bindVideoEvents();
+    ShadowPlayer.seekTo(sentences[index].startTime);
+    ShadowPlayer.play();
+    followSentence(index);
+  }
+
+  /**
+   * Make `index` the current sentence and prompt the user when the video
+   * reaches its end. Doesn't move the video.
+   */
+  function followSentence(index) {
     const sentence = sentences[index];
     currentIndex = index;
-
+    phase = 'playing';
     ShadowUI.renderPlaying(sentence, index, sentences.length, stopShadowing);
-
-    // Seek to sentence start and play
-    ShadowPlayer.seekTo(sentence.startTime);
-    ShadowPlayer.play();
-
-    // Watch for sentence end — then pause and prompt user
     ShadowPlayer.watchForTime(sentence.endTime, () => {
       promptUser(index);
     });
+  }
+
+  /** Index of the sentence playing at `time` (or the next one after a gap). */
+  function sentenceIndexAt(time) {
+    const i = sentences.findIndex((s) => time < s.endTime);
+    return i === -1 ? sentences.length : i;
+  }
+
+  /**
+   * The user played or seeked the video themselves: drop whatever the panel
+   * was doing and follow the sentence at the video's current position.
+   */
+  function syncToVideo() {
+    ShadowSpeech.abort();
+    const index = sentenceIndexAt(ShadowPlayer.getCurrentTime());
+    if (index >= sentences.length) {
+      finishSession();
+      return;
+    }
+    followSentence(index);
+    ShadowUI.setPaused(ShadowPlayer.isPaused());
+  }
+
+  function onVideoPause() {
+    if (phase === 'playing') ShadowUI.setPaused(true);
+  }
+
+  function onVideoPlay() {
+    if (phase === 'playing') {
+      ShadowUI.setPaused(false);
+    } else if (phase === 'listening' || phase === 'score') {
+      syncToVideo();
+    }
+  }
+
+  function onVideoSeeked() {
+    if (phase === 'idle') return;
+    const t = ShadowPlayer.getCurrentTime();
+    const current = sentences[currentIndex];
+    // Our own seek to the sentence start lands here too.
+    if (phase === 'playing' && t >= current.startTime - 0.5 && t < current.endTime) return;
+    syncToVideo();
+  }
+
+  function bindVideoEvents() {
+    const video = ShadowPlayer.getVideo();
+    if (!video || video === boundVideo) return;
+    unbindVideoEvents();
+    video.addEventListener('pause', onVideoPause);
+    video.addEventListener('play', onVideoPlay);
+    video.addEventListener('seeked', onVideoSeeked);
+    boundVideo = video;
+  }
+
+  function unbindVideoEvents() {
+    if (!boundVideo) return;
+    boundVideo.removeEventListener('pause', onVideoPause);
+    boundVideo.removeEventListener('play', onVideoPlay);
+    boundVideo.removeEventListener('seeked', onVideoSeeked);
+    boundVideo = null;
   }
 
   /**
@@ -77,6 +148,9 @@
   function promptUser(index) {
     if (!isActive) return;
 
+    phase = 'listening';
+    const token = ++listenToken;
+    const isCurrentListen = () => isActive && token === listenToken && phase === 'listening';
     const sentence = sentences[index];
 
     ShadowUI.renderListening(sentence, index, sentences.length, {
@@ -93,12 +167,12 @@
       if (liveEl) liveEl.textContent = liveText;
     })
       .then((result) => {
-        if (!isActive) return;
+        if (!isCurrentListen()) return;
         showScore(index, result.transcript);
       })
       .catch((err) => {
         console.error('[ShadowTalk] Speech error:', err);
-        if (!isActive) return;
+        if (!isCurrentListen()) return;
         showScore(index, '');
       });
   }
@@ -109,6 +183,7 @@
   function showScore(index, userTranscript) {
     if (!isActive) return;
 
+    phase = 'score';
     const sentence = sentences[index];
     const result = ShadowScoring.score(sentence.text, userTranscript);
 
@@ -118,7 +193,10 @@
       onStop: stopShadowing,
       onReplay: () => replaySentence(index),
       onRetry: () => retrySentence(index),
-      onContinue: () => nextSentence(index),
+      // The auto-advance timer can fire after the session moved on.
+      onContinue: () => {
+        if (phase === 'score' && currentIndex === index) nextSentence(index);
+      },
       onToggleAuto: (enabled) => { autoAdvance = enabled; },
     }, autoAdvance);
   }
@@ -128,13 +206,7 @@
    */
   function replaySentence(index) {
     ShadowSpeech.abort();
-    const sentence = sentences[index];
-    ShadowPlayer.seekTo(sentence.startTime);
-    ShadowPlayer.play();
-    ShadowPlayer.watchForTime(sentence.endTime, () => {
-      promptUser(index);
-    });
-    ShadowUI.renderPlaying(sentence, index, sentences.length, stopShadowing);
+    playSentence(index);
   }
 
   /**
@@ -173,6 +245,8 @@
    */
   function finishSession() {
     isActive = false;
+    phase = 'idle';
+    unbindVideoEvents();
     ShadowPlayer.stopWatching();
     ShadowSpeech.abort();
     ShadowPlayer.pause();
@@ -201,6 +275,8 @@
    */
   function stopShadowing() {
     isActive = false;
+    phase = 'idle';
+    unbindVideoEvents();
     ShadowPlayer.stopWatching();
     ShadowSpeech.abort();
     ShadowPlayer.pause();
