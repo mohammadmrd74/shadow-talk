@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en" dark>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shadow Talk — Shadowing & Speaking Practice for YouTube</title>
+  <meta name="description" content="Free Chrome extension for language learners: Shadow Talk pauses YouTube after every sentence, listens while you repeat it, and scores your speech word by word. Open source, no account.">
+  <link rel="canonical" href="https://mohammadmrd74.github.io/shadow-talk/">
+  <link rel="icon" href="icons/icon48.png">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Shadow Talk — Speaking practice with any YouTube video">
+  <meta property="og:description" content="Pause after every sentence, repeat it, get a word-by-word score. Free, open source, no account.">
+  <meta property="og:url" content="https://mohammadmrd74.github.io/shadow-talk/">
+  <meta property="og:image" content="https://mohammadmrd74.github.io/shadow-talk/icon.png">
+  <meta name="twitter:card" content="summary">
+
+  <!-- The demo panel uses the extension's own stylesheet, so it always looks like the real thing. -->
+  <link rel="stylesheet" href="styles/overlay.css">
+  <link rel="stylesheet" href="site/site.css">
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="#top" aria-label="Shadow Talk home">
+        <img src="icons/icon48.png" alt="" width="32" height="32">
+        <span>Shadow Talk</span>
+      </a>
+      <nav class="nav-links" aria-label="Sections">
+        <a href="#how">How it works</a>
+        <a href="#features">Features</a>
+        <a href="#faq">FAQ</a>
+        <a href="https://github.com/mohammadmrd74/shadow-talk">GitHub</a>
+      </nav>
+      <a class="btn btn-primary btn-small" href="https://chromewebstore.google.com/detail/shadow-talk/glmhdggfpilpjpdccmncfhkpnkajjcjd">Add to Chrome</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero wrap">
+      <div class="hero-copy">
+        <p class="eyebrow">Free Chrome extension for language learners</p>
+        <h1>Speak like the people you&nbsp;watch.</h1>
+        <p class="lede">
+          Shadow Talk pauses YouTube after every sentence, listens while you repeat it,
+          and shows exactly which words you got right. Practise with any video that has captions.
+        </p>
+        <div class="actions">
+          <a class="btn btn-primary" href="https://chromewebstore.google.com/detail/shadow-talk/glmhdggfpilpjpdccmncfhkpnkajjcjd">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+            Add to Chrome — it's free
+          </a>
+          <a class="btn btn-secondary" href="https://github.com/mohammadmrd74/shadow-talk">View source</a>
+        </div>
+        <ul class="trust">
+          <li>No account</li>
+          <li>No ads or tracking</li>
+          <li>Open source</li>
+          <li>20 languages</li>
+        </ul>
+      </div>
+
+      <div class="demo" aria-label="Animated example of the Shadow Talk panel on a YouTube video" role="img">
+        <div class="player">
+          <div class="player-stage">
+            <div class="speaker" aria-hidden="true"></div>
+            <div class="caption" id="demo-caption">The best way to learn a language is to speak it every day.</div>
+          </div>
+          <div class="player-bar" aria-hidden="true">
+            <div class="player-progress"><div class="player-progress-fill" id="demo-scrub"></div></div>
+            <div class="player-controls"><span class="pc-play" id="demo-play"></span><span class="pc-time">0:42 / 12:08</span></div>
+          </div>
+        </div>
+        <div id="shadow-talk-overlay" class="st-demo" aria-hidden="true">
+          <div class="st-header">
+            <span class="st-header-title">Shadow Talk</span>
+            <span class="st-header-info">7 / 82</span>
+          </div>
+          <div class="st-body" id="demo-body"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- How it works -->
+    <section class="section wrap" id="how">
+      <h2>How it works</h2>
+      <p class="section-lede">Shadowing is how interpreters and polyglots train: listen to a native speaker, then say it back right away. Shadow Talk turns any YouTube video into that drill.</p>
+      <ol class="steps">
+        <li>
+          <span class="step-num">1</span>
+          <h3>Open a video</h3>
+          <p>Any YouTube video with captions: interviews, TED talks, vlogs, lessons. Manual or auto-generated captions both work.</p>
+        </li>
+        <li>
+          <span class="step-num">2</span>
+          <h3>Listen, then repeat</h3>
+          <p>The video plays one sentence and pauses. Say it out loud, copying the speaker's rhythm and sounds.</p>
+        </li>
+        <li>
+          <span class="step-num">3</span>
+          <h3>See every word</h3>
+          <p>Get a score with a word-by-word comparison, then move on automatically, or replay and try again.</p>
+        </li>
+      </ol>
+    </section>
+
+    <!-- Features -->
+    <section class="section wrap" id="features">
+      <h2>Everything you need to practise speaking</h2>
+      <div class="features">
+        <article class="feature">
+          <h3>Word-by-word feedback</h3>
+          <p>Green for words you nailed, amber for close calls, red for what you missed. You'll know exactly what to fix.</p>
+        </article>
+        <article class="feature">
+          <h3>See what you're saying</h3>
+          <p>Your words appear live as you speak, so you can tell straight away whether you're being understood.</p>
+        </article>
+        <article class="feature">
+          <h3>Hands-free flow</h3>
+          <p>Auto-advance moves to the next sentence after a short countdown, so you can keep your speaking rhythm.</p>
+        </article>
+        <article class="feature">
+          <h3>Replay, retry, skip</h3>
+          <p>Hear a hard sentence again, have another go, or skip what you already know. Seek the video and the panel follows.</p>
+        </article>
+        <article class="feature">
+          <h3>20 languages</h3>
+          <p>English, Spanish, French, German, Japanese, Korean, Chinese, Arabic, Hindi, Persian, Russian, Turkish and more.</p>
+        </article>
+        <article class="feature">
+          <h3>Stays out of the way</h3>
+          <p>A small panel in YouTube's own style, light or dark. Drag it anywhere so you can always see the speaker's face.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Promise -->
+    <section class="section wrap">
+      <div class="promise">
+        <h2>Free. Open source. No catch.</h2>
+        <p>No account, no subscription, no premium tier, no ads, no analytics. Shadow Talk never records or stores your voice, and every line of code is <a href="https://github.com/mohammadmrd74/shadow-talk">on GitHub</a> for you to check.</p>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section wrap" id="faq">
+      <h2>Questions</h2>
+      <div class="faq">
+        <details>
+          <summary>Is it really free?</summary>
+          <p>Yes. There's no paid version and no limits. Shadow Talk has no servers to pay for: everything runs in your browser.</p>
+        </details>
+        <details>
+          <summary>Does it record my voice?</summary>
+          <p>Shadow Talk never records, stores or uploads audio. It uses Chrome's built-in speech recognition to turn your speech into text. Depending on your Chrome version and language, Chrome does that on your device or with Google's speech service. Details are in the <a href="privacy.html">privacy policy</a>.</p>
+        </details>
+        <details>
+          <summary>Which videos work?</summary>
+          <p>Any YouTube video with captions, whether added by the creator or auto-generated. Clear speech works best: interviews, talks and language lessons are a great start. Videos without captions can't be used yet.</p>
+        </details>
+        <details>
+          <summary>Which browsers are supported?</summary>
+          <p>Google Chrome on desktop. Speech recognition depends on Chrome's built-in engine, so other browsers and mobile aren't supported.</p>
+        </details>
+        <details>
+          <summary>My score seems low. Am I doing it wrong?</summary>
+          <p>Probably not! Nobody matches captions perfectly, and auto-generated captions have their own mistakes. 70–80% is a great result. Watch which words turn red and replay those sentences.</p>
+        </details>
+        <details>
+          <summary>I found a bug or have an idea.</summary>
+          <p>Please <a href="https://github.com/mohammadmrd74/shadow-talk/issues">open an issue on GitHub</a>. Every report gets read.</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- Final CTA -->
+    <section class="section wrap">
+      <div class="cta">
+        <h2>Your next video is a speaking lesson.</h2>
+        <a class="btn btn-primary" href="https://chromewebstore.google.com/detail/shadow-talk/glmhdggfpilpjpdccmncfhkpnkajjcjd">Add to Chrome — it's free</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <span>Shadow Talk · free and open source</span>
+      <nav aria-label="Footer">
+        <a href="privacy.html">Privacy</a>
+        <a href="https://github.com/mohammadmrd74/shadow-talk">Source code</a>
+        <a href="https://github.com/mohammadmrd74/shadow-talk/issues">Report a problem</a>
+      </nav>
+    </div>
+    <p class="wrap fineprint">YouTube is a trademark of Google LLC. Shadow Talk is an independent project, not affiliated with or endorsed by YouTube or Google.</p>
+  </footer>
+
+  <script src="site/site.js"></script>
+</body>
+</html>
