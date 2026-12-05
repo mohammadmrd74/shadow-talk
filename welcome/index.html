@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shadow Talk — What's new</title>
+  <link rel="icon" href="../icons/icon48.png">
+  <link rel="stylesheet" href="page.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="../icons/icon48.png" alt="" width="32" height="32">
+      <span>Shadow Talk</span>
+    </div>
+    <span class="version" id="version"></span>
+  </header>
+
+  <main>
+    <section class="hero">
+      <p class="eyebrow" id="eyebrow"></p>
+      <h1 id="headline"></h1>
+      <p class="lede" id="lede"></p>
+      <div class="actions">
+        <a class="btn btn-primary" href="https://www.youtube.com" target="_blank" rel="noopener">Open YouTube</a>
+        <a class="btn btn-secondary" id="rate-link" target="_blank" rel="noopener">Rate Shadow Talk</a>
+      </div>
+    </section>
+
+    <section class="card" id="how-to" hidden>
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li><strong>Open a YouTube video with captions.</strong> Interviews, TED talks and lessons work best.</li>
+        <li><strong>Click the Shadow Talk icon</strong>, pick your language and press Start Shadowing.</li>
+        <li><strong>Listen, then repeat.</strong> The video pauses after each sentence. Say it out loud.</li>
+        <li><strong>See your score.</strong> Green words you got, red words you missed. It moves on by itself.</li>
+      </ol>
+      <p class="tip">Tip: pin Shadow Talk to your toolbar using the puzzle-piece icon so it's one click away.</p>
+    </section>
+
+    <section id="releases"></section>
+
+    <section class="card" id="upcoming-card">
+      <h2>Coming next</h2>
+      <ul class="upcoming" id="upcoming"></ul>
+    </section>
+
+    <details class="card earlier" id="earlier-card" hidden>
+      <summary>Earlier releases</summary>
+      <div id="earlier"></div>
+    </details>
+  </main>
+
+  <footer>
+    Free and open source. No account, no ads, no tracking.
+    <span class="sep">·</span>
+    <a href="https://github.com/mohammadmrd74/shadow-talk" target="_blank" rel="noopener">Source code</a>
+    <span class="sep">·</span>
+    <a href="https://github.com/mohammadmrd74/shadow-talk/blob/main/PRIVACY_POLICY.md" target="_blank" rel="noopener">Privacy</a>
+    <span class="sep">·</span>
+    <a href="https://github.com/mohammadmrd74/shadow-talk/issues" target="_blank" rel="noopener">Report a problem</a>
+  </footer>
+
+  <script src="changelog.js"></script>
+  <script src="page.js"></script>
+</body>
+</html>

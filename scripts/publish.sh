@@ -25,7 +25,7 @@ if [ -z "$BUMP" ]; then
   if [ "$ZIP_ONLY" = 1 ]; then BUMP="none"; else BUMP="patch"; fi
 fi
 
-SHIPPED=(manifest.json background.js content popup styles icons)
+SHIPPED=(manifest.json background.js content popup styles icons welcome)
 
 if [ "$ZIP_ONLY" = 0 ]; then
   if [ ! -f .env.publish ]; then
@@ -59,6 +59,10 @@ restore_manifest() {
 if [ "$VERSION" != "$OLD_VERSION" ]; then
   sed -i -E "s/(\"version\": *\")[^\"]+/\1$VERSION/" manifest.json
   echo "Version: $OLD_VERSION -> $VERSION"
+fi
+
+if ! grep -q "version: '$VERSION'" welcome/changelog.js; then
+  echo "Note: welcome/changelog.js has no entry for $VERSION, so updating users won't see the What's New page."
 fi
 
 mkdir -p dist

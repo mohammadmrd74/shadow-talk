@@ -4,6 +4,12 @@
 
 const content = document.getElementById('content');
 
+document.getElementById('whats-new').addEventListener('click', (e) => {
+  e.preventDefault();
+  chrome.tabs.create({ url: chrome.runtime.getURL('welcome/index.html') });
+  window.close();
+});
+
 // Check if we're on a YouTube video page
 chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
   const tab = tabs[0];
