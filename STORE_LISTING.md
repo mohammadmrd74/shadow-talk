@@ -28,7 +28,7 @@ Shadowing is a language learning method used by interpreters and polyglots world
 
 FEATURES
 - Works on any YouTube video with captions (manual or auto-generated)
-- Real-time speech recognition powered by your browser (no data sent to servers)
+- On-device speech recognition in Chrome: your voice stays on your computer (where Chrome supports your language)
 - Word-level scoring with visual diff (correct / close match / missed)
 - Live preview of what you're saying as you speak
 - Replay, retry, and skip controls
@@ -41,7 +41,8 @@ FEATURES
 
 PRIVACY
 - No account required — install and start practicing immediately
-- No data leaves your browser — speech recognition runs locally via the Web Speech API
+- Speech recognition runs on your device when Chrome supports it for your language (Chrome downloads a one-time language pack). Otherwise Chrome uses Google's online speech service, and the panel tells you so
+- The extension itself never records, stores or uploads your audio
 - No external APIs, no tracking, no analytics
 - Your scores are never uploaded anywhere
 - Open source: inspect every line of code yourself

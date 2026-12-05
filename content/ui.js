@@ -12,6 +12,8 @@ const ShadowUI = (() => {
   let savedPos = null;
   let savedSize = null;
   let dragState = null;
+  // 'local' | 'cloud' — where speech recognition runs, shown on the "your turn" screen.
+  let speechMode = 'cloud';
 
   /**
    * Create the overlay element and inject it into the page.
@@ -194,7 +196,7 @@ const ShadowUI = (() => {
   /**
    * Render loading state.
    */
-  function renderLoading() {
+  function renderLoading(message = 'Loading transcript…') {
     show();
     overlay.innerHTML = `
       <div class="st-header">
@@ -204,7 +206,7 @@ const ShadowUI = (() => {
       <div class="st-body">
         <div class="st-status">
           <span class="st-status-dot st-playing"></span>
-          Loading transcript…
+          ${_escapeHtml(message)}
         </div>
       </div>
     `;
@@ -296,6 +298,7 @@ const ShadowUI = (() => {
           <span class="st-mic-icon">${MIC_ICON}</span>
           Listening… speak now
         </div>
+        ${_renderSpeechNotice()}
         <div class="st-sentence">
           <div class="st-label">You're saying</div>
           <div class="st-sentence-text st-live-text">…</div>
@@ -486,6 +489,19 @@ const ShadowUI = (() => {
 
   // ---- Private helpers ----
 
+  /** Where the user's voice is processed, so the privacy claim is visible. */
+  function setSpeechMode(mode) {
+    speechMode = mode;
+    const notice = overlay && overlay.querySelector('.st-speech-notice');
+    if (notice) notice.outerHTML = _renderSpeechNotice();
+  }
+
+  function _renderSpeechNotice() {
+    return speechMode === 'local'
+      ? '<div class="st-speech-notice">On-device recognition — your voice stays on this computer</div>'
+      : '<div class="st-speech-notice st-speech-cloud">Online recognition — Chrome sends your voice to Google\'s speech service</div>';
+  }
+
   function _renderProgress(current, total) {
     const pct = total > 0 ? Math.round((current / total) * 100) : 0;
     return `
@@ -524,6 +540,7 @@ const ShadowUI = (() => {
     destroy,
     renderStart,
     renderLoading,
+    setSpeechMode,
     renderError,
     renderPlaying,
     setPaused,

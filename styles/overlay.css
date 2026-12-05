@@ -410,6 +410,20 @@ html[dark] #shadow-talk-overlay {
   100% { box-shadow: 0 0 0 14px rgba(255, 0, 0, 0); }
 }
 
+/* Where speech recognition runs (on-device or Google's servers) */
+.st-speech-notice {
+  margin: -8px 0 12px;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+  color: var(--st-text-2);
+}
+
+.st-speech-cloud {
+  color: var(--st-text-2);
+  font-style: italic;
+}
+
 /* Error message */
 .st-error {
   color: var(--st-bad);

@@ -16,7 +16,7 @@
 </head>
 <body>
   <h1>Privacy Policy — Shadow Talk</h1>
-  <p><strong>Last updated:</strong> June 6, 2026</p>
+  <p><strong>Last updated:</strong> December 5, 2026</p>
 
   <h2>Overview</h2>
   <p>Shadow Talk is a browser extension that helps users practice speaking by shadowing YouTube videos. This privacy policy explains what data the extension accesses and how it is handled.</p>
@@ -25,14 +25,15 @@
   <p><strong>Shadow Talk does not collect, store, transmit, or share any personal data.</strong></p>
 
   <h2>What the Extension Accesses</h2>
-  <p>The extension accesses the following data, all of which stays entirely on your device:</p>
+  <p>The extension accesses the following data. Apart from online speech recognition (see below), all of it stays on your device:</p>
 
   <h3>YouTube Page Content</h3>
   <p>The extension reads caption/transcript data from YouTube video pages to display sentences for shadowing practice. This data is read directly from the YouTube page you are viewing and is not sent anywhere.</p>
 
   <h3>Speech Recognition</h3>
-  <p>The extension uses the Web Speech API built into your browser (Chrome) to recognize your speech during practice sessions. Speech audio is processed by your browser's built-in speech recognition engine. The extension itself does not record, store, or transmit any audio.</p>
-  <p><em>Note: Chrome's Web Speech API may send audio to Google's servers for processing. This is a browser-level behavior controlled by Google, not by this extension. See <a href="https://policies.google.com/privacy">Google's Privacy Policy</a> for details.</em></p>
+  <p>The extension uses the Web Speech API built into your browser (Chrome) to recognize your speech during practice sessions. The extension itself does not record, store, or transmit any audio.</p>
+  <p><strong>On-device first:</strong> the extension asks Chrome to recognize speech on your device. If Chrome supports this for your language, it downloads a language pack once, and your audio never leaves your computer.</p>
+  <p><strong>Online fallback:</strong> if on-device recognition isn't available (an older Chrome version, or an unsupported language), Chrome sends your audio to Google's speech service for processing. The practice panel shows which mode is in use while you speak. See <a href="https://policies.google.com/privacy">Google's Privacy Policy</a> for how Google handles it.</p>
 
   <h3>Preferences</h3>
   <p>Preferences such as your selected language are kept in memory for the current session only. Nothing is persisted to disk or sent anywhere.</p>
@@ -49,7 +50,7 @@
   <p>Shadow Talk does not use any third-party analytics, tracking, advertising, or data collection services.</p>
 
   <h2>Data Sharing</h2>
-  <p>Shadow Talk does not share any data with anyone. There is no server, no backend, and no external API calls made by the extension.</p>
+  <p>Shadow Talk does not share any data with anyone. There is no server, no backend, and no external API calls made by the extension. The only data that can leave your device is your speech audio, sent by Chrome itself to Google's speech service when on-device recognition isn't available.</p>
 
   <h2>Open Source</h2>
   <p>Shadow Talk is open source. You can inspect the complete source code at <a href="https://github.com/mohammadmrd74/shadow-talk">github.com/mohammadmrd74/shadow-talk</a> to verify these privacy claims.</p>

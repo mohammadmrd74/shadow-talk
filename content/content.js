@@ -27,6 +27,7 @@
     if (document.getElementById('shadow-talk-overlay')) return;
 
     ShadowUI.create();
+    ShadowSpeech.onModeChange(ShadowUI.setSpeechMode);
     ShadowUI.renderStart(startShadowing);
   }
 
@@ -36,12 +37,22 @@
    */
   async function startShadowing(selectedLang) {
     ShadowUI.renderLoading();
+    let failed = false;
 
     try {
+      // Set up speech recognition before any other await: downloading an
+      // on-device language pack is only allowed right after the user's click.
+      const speechReady = selectedLang
+        ? ShadowSpeech.prepare(selectedLang, () => {
+            if (!failed) ShadowUI.renderLoading('Downloading the on-device speech pack (one time only)…');
+          })
+        : null;
+
       const result = await ShadowTranscript.getTranscript();
       sentences = result.sentences;
       // Use user-selected language for speech recognition, fall back to transcript language
       language = selectedLang || ShadowSpeech.mapLanguage(result.language);
+      ShadowUI.setSpeechMode(await (speechReady || ShadowSpeech.prepare(language)));
       currentIndex = 0;
       scores = [];
       isActive = true;
@@ -49,7 +60,8 @@
       playSentence(currentIndex);
     } catch (err) {
       console.error('[ShadowTalk]', err);
-      ShadowUI.renderError(err.message, startShadowing);
+      failed = true;
+      ShadowUI.renderError(err.message, () => startShadowing(selectedLang));
     }
   }
 

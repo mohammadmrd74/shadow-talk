@@ -8,12 +8,75 @@
 const ShadowSpeech = (() => {
   let recognition = null;
   let isListening = false;
+  // 'local' = on-device (audio stays on this computer); 'cloud' = Chrome sends
+  // audio to Google's speech service. Set by prepare().
+  let mode = 'cloud';
+  let modeListener = null;
+  const INSTALL_TIMEOUT_MS = 60000;
+
+  function getRecognitionClass() {
+    return window.SpeechRecognition || window.webkitSpeechRecognition;
+  }
 
   /**
    * Check if Web Speech API is available.
    */
   function isSupported() {
-    return !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+    return !!getRecognitionClass();
+  }
+
+  /** Called with the new mode when recognition has to fall back to cloud mid-session. */
+  function onModeChange(fn) {
+    modeListener = fn;
+  }
+
+  function setMode(next) {
+    if (next === mode) return;
+    mode = next;
+    if (modeListener) modeListener(mode);
+  }
+
+  /**
+   * Pick on-device recognition for `lang` when Chrome supports it, downloading
+   * the language pack if needed. Call it straight from the user's click: Chrome
+   * only allows the download with recent user activation.
+   *
+   * `onDownloading()` is called if a language pack download starts.
+   * Resolves with 'local' or 'cloud'; never rejects.
+   */
+  async function prepare(lang, onDownloading = null) {
+    const SR = getRecognitionClass();
+    if (!SR || typeof SR.available !== 'function') {
+      mode = 'cloud';
+      return mode;
+    }
+
+    const options = { langs: [lang], processLocally: true };
+    try {
+      const status = await SR.available(options);
+      if (status === 'available') {
+        mode = 'local';
+      } else if (status === 'downloadable' || status === 'downloading') {
+        if (onDownloading) onDownloading();
+        // Don't hold the session hostage to a slow download: after the limit,
+        // use cloud recognition now. Chrome keeps downloading, so the next
+        // session finds the pack 'available'.
+        const timedOut = new Promise((r) => setTimeout(() => r(false), INSTALL_TIMEOUT_MS));
+        mode = (await Promise.race([SR.install(options), timedOut])) ? 'local' : 'cloud';
+      } else {
+        mode = 'cloud';
+      }
+    } catch (err) {
+      // NotAllowedError (no user activation, or blocked by the page's
+      // Permissions-Policy), SyntaxError (bad language tag), …
+      console.warn('[ShadowTalk] On-device speech recognition unavailable:', err);
+      mode = 'cloud';
+    }
+    return mode;
+  }
+
+  function getMode() {
+    return mode;
   }
 
   /**
@@ -41,10 +104,12 @@ const ShadowSpeech = (() => {
         return;
       }
 
-      const SpeechRecognition =
-        window.SpeechRecognition || window.webkitSpeechRecognition;
+      const SpeechRecognition = getRecognitionClass();
       recognition = new SpeechRecognition();
       recognition.lang = lang;
+      if (mode === 'local' && !('processLocally' in recognition)) setMode('cloud');
+      const usingLocal = mode === 'local';
+      if (usingLocal) recognition.processLocally = true;
       recognition.continuous = true;
       recognition.interimResults = true;
       recognition.maxAlternatives = 1;
@@ -121,6 +186,15 @@ const ShadowSpeech = (() => {
           settle(resolve, { transcript: '', confidence: 0 });
         } else if (event.error === 'aborted') {
           settle(resolve, { transcript: getBestTranscript(), confidence: 0 });
+        } else if (
+          usingLocal &&
+          (event.error === 'language-not-supported' || event.error === 'service-not-allowed')
+        ) {
+          // The on-device pack went missing (e.g. Chrome removed it). Switch
+          // to cloud recognition for the rest of the session and listen again.
+          settle(() => {}, null);
+          setMode('cloud');
+          listen(lang, timeout, silenceTimeout, onInterim).then(resolve, reject);
         } else {
           settle(reject, new Error(`Speech recognition error: ${event.error}`));
         }
@@ -187,5 +261,8 @@ const ShadowSpeech = (() => {
     return map[ytLangCode] || ytLangCode;
   }
 
-  return { isSupported, listen, stop, abort, getIsListening, mapLanguage };
+  return {
+    isSupported, prepare, getMode, onModeChange,
+    listen, stop, abort, getIsListening, mapLanguage,
+  };
 })();
