@@ -1,0 +1,20 @@
+# GitHub Pages (Jekyll) settings for https://mohammadmrd74.github.io/shadow-talk/
+# The site is index.html, site/ and privacy.html. Keep project notes, scripts
+# and raw screenshots out of it, so they aren't published as web pages.
+exclude:
+  - "*.md"
+  - README.md
+  - PROJECT.md
+  - PRIVACY_POLICY.md
+  - STORE_LISTING.md
+  - PROMOTION_PHASE1.md
+  - ROADMAP.md
+  - COMPETITOR_REPORT.md
+  - scripts/
+  - dist/
+  - "*.zip"
+  - .env.publish.example
+  - sc1.png
+  - sc2.png
+  - screenshot1.png
+  - screenshot2.png
