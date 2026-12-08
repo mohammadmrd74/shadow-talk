@@ -10,6 +10,82 @@ document.getElementById('whats-new').addEventListener('click', (e) => {
   window.close();
 });
 
+renderHistory();
+
+/** Practice summary and recent videos, from ShadowHistory (this device only). */
+async function renderHistory() {
+  const section = document.getElementById('history');
+  const s = await ShadowHistory.summary(5);
+  section.hidden = false;
+
+  document.getElementById('stat-average').textContent = s.average != null ? `${s.average}%` : '–';
+  document.getElementById('stat-sentences').textContent = String(s.sentences);
+  document.getElementById('stat-today').textContent = String(s.today);
+
+  const list = document.getElementById('recent');
+  list.replaceChildren();
+  const clearBtn = document.getElementById('clear-history');
+  if (!s.recent.length) {
+    const li = document.createElement('li');
+    li.className = 'empty';
+    li.textContent = 'Videos you practise will show up here.';
+    list.append(li);
+    clearBtn.hidden = true;
+    return;
+  }
+  clearBtn.hidden = false;
+
+  for (const v of s.recent) {
+    const li = document.createElement('li');
+    const a = document.createElement('a');
+    const t = v.resumeTime != null ? `&t=${Math.floor(v.resumeTime)}s` : '';
+    a.href = `https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}${t}`;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.textContent = v.title || 'Untitled video';
+    a.title = v.resumeTime != null ? 'Continue where you stopped' : 'Open video';
+
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    const parts = [];
+    parts.push(v.total ? `${v.practised}/${v.total} sentences` : `${v.practised} sentences`);
+    if (v.average != null) parts.push(`${v.average}%`);
+    parts.push(v.completed ? 'finished' : dayLabel(v.updatedAt));
+    meta.textContent = parts.join(' · ');
+
+    li.append(a, meta);
+    list.append(li);
+  }
+}
+
+function dayLabel(ms) {
+  if (!ms) return '';
+  const d = new Date(ms);
+  const today = new Date();
+  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+  if (d.toDateString() === today.toDateString()) return 'today';
+  if (d.toDateString() === yesterday.toDateString()) return 'yesterday';
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+
+// Two clicks to clear, so it can't happen by accident.
+document.getElementById('clear-history').addEventListener('click', async (e) => {
+  const btn = e.currentTarget;
+  if (!btn.classList.contains('armed')) {
+    btn.classList.add('armed');
+    btn.textContent = 'Click again to clear all history';
+    setTimeout(() => {
+      btn.classList.remove('armed');
+      btn.textContent = 'Clear history';
+    }, 4000);
+    return;
+  }
+  await ShadowHistory.clear();
+  btn.classList.remove('armed');
+  btn.textContent = 'Clear history';
+  renderHistory();
+});
+
 // Check if we're on a YouTube video page
 chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
   const tab = tabs[0];
@@ -42,6 +118,7 @@ chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
  */
 const ISOLATED_SCRIPTS = [
   'content/settings.js',
+  'content/history.js',
   'content/transcript.js',
   'content/player.js',
   'content/speech.js',

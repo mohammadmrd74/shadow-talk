@@ -278,8 +278,26 @@ const ShadowUI = (() => {
   /**
    * Render the start screen (before shadowing begins).
    */
-  function renderStart(onStart) {
+  /**
+   * `resume`: { index, total, average } when this video was left unfinished,
+   * to offer "Resume" next to "Start over".
+   */
+  function renderStart(onStart, resume = null) {
     show();
+    const resumeCard = resume ? `
+          <div class="st-sentence st-resume">
+            <div class="st-label">Welcome back</div>
+            <div>You stopped at sentence ${resume.index + 1}${resume.total ? ` of ${resume.total}` : ''}${
+              resume.average != null ? ` · average ${resume.average}%` : ''}.</div>
+          </div>` : '';
+    const startButtons = resume ? `
+          <div class="st-buttons">
+            <button class="st-btn st-btn-secondary" data-action="start">Start over</button>
+            <button class="st-btn st-btn-primary" data-action="resume">Resume</button>
+          </div>` : `
+          <button class="st-btn st-btn-primary st-btn-block" data-action="start">
+            Start Shadowing
+          </button>`;
     overlay.innerHTML = `
       <div class="st-header">
         <span class="st-header-title">Shadow Talk</span>
@@ -289,7 +307,7 @@ const ShadowUI = (() => {
         <div class="st-start">
           <div class="st-start-text">
             Practice speaking by shadowing this video sentence by sentence.
-          </div>
+          </div>${resumeCard}
           <div class="st-field">
             <label class="st-label" for="st-lang-select">Language</label>
             <select id="st-lang-select" class="st-select">
@@ -327,9 +345,7 @@ const ShadowUI = (() => {
             <span class="st-label">Pause length</span>
             ${_renderSegmented('pause', [['short', 'Short'], ['normal', 'Normal'], ['long', 'Long']], 'Pause length')}
           </div>
-          <button class="st-btn st-btn-primary st-btn-block" data-action="start">
-            Start Shadowing
-          </button>
+          ${startButtons}
         </div>
       </div>
     `;
@@ -342,6 +358,12 @@ const ShadowUI = (() => {
       ShadowSettings.set('lang', select.value);
       onStart(select.value);
     };
+    if (resume) {
+      overlay.querySelector('[data-action="resume"]').onclick = () => {
+        ShadowSettings.set('lang', select.value);
+        onStart(select.value, { resume: true });
+      };
+    }
     overlay.querySelector('[data-action="close"]').onclick = () => hide();
   }
 

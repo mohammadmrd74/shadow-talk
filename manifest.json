@@ -19,6 +19,7 @@
       "matches": ["*://*.youtube.com/watch*"],
       "js": [
         "content/settings.js",
+        "content/history.js",
         "content/transcript.js",
         "content/player.js",
         "content/speech.js",

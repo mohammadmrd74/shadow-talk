@@ -40,6 +40,15 @@ const SHADOW_CHANGELOG = {
           text: 'Space for Done / Continue, R to replay, A to retry, S to skip, P to hear yourself, [ and ] for speed, Esc to stop.',
         },
         {
+          title: 'Pick up where you left off',
+          text: 'Reopen a video you didn\u2019t finish and press Resume to continue from your last sentence.',
+        },
+        {
+          title: 'Your practice history',
+          text: 'The Shadow Talk icon now shows your average, sentences practised today and your recent videos. ' +
+            'It\u2019s stored on this computer only, and you can clear it any time.',
+        },
+        {
           title: 'Remembers your settings',
           text: 'Your language, speed, repeat and pause settings are kept for next time.',
         },
@@ -85,7 +94,6 @@ const SHADOW_CHANGELOG = {
 
   // Shown under "Coming next". Keep it honest: only things on the roadmap.
   upcoming: [
-    'Practice history and resume where you left off',
     'Your most-missed words',
     'Click a word to hear it',
     'Daily goal and streak',

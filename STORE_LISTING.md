@@ -36,6 +36,8 @@ FEATURES
 - Repeat each sentence 2 or 3 times; your best score counts
 - Adjustable pause length, so beginners aren't cut off mid-sentence
 - Keyboard shortcuts for everything (Space, R, A, S, P, [ ], Esc)
+- Resume a video where you left off
+- Practice history: your average, sentences practised today and recent videos (stored on your device only)
 - Remembers your language and settings
 - Replay, retry, and skip controls
 - Auto-advance with a cancellable countdown so you keep your speaking rhythm
@@ -50,7 +52,7 @@ PRIVACY
 - Speech recognition runs on your device when Chrome supports it for your language (Chrome downloads a one-time language pack). Otherwise Chrome uses Google's online speech service, and the panel tells you so
 - Your latest attempt is kept in memory only so you can play it back. It's deleted when you move on and never saved or uploaded
 - No external APIs, no tracking, no analytics
-- Your scores are never uploaded anywhere
+- Your scores and practice history stay on your device and are never uploaded. Clear them any time from the popup
 - Open source: inspect every line of code yourself
 
 SUPPORTED LANGUAGES

@@ -1,6 +1,6 @@
 # Privacy Policy — Shadow Talk
 
-**Last updated:** December 7, 2026
+**Last updated:** December 9, 2026
 
 ## Overview
 
@@ -24,6 +24,11 @@ The extension accesses the following data. Apart from online speech recognition 
 - **Online fallback:** if on-device recognition isn't available (an older Chrome version, or an unsupported language), Chrome sends your audio to Google's speech service for processing. The practice panel shows which mode is in use while you speak. See [Google's Privacy Policy](https://policies.google.com/privacy) for how Google handles it.
 - **Hearing yourself:** while you speak, the extension records your attempt so you can play it back next to the speaker. Only your latest attempt is kept, in memory. It is deleted when you move to the next sentence or stop, and is never saved to disk or uploaded. The microphone is only on while you're speaking.
 
+### Practice History
+- To let you resume a video and see your progress, the extension saves your practice history in your browser's extension storage (`chrome.storage.local`): the YouTube video ID and title, your best score for each sentence, where you stopped, and how many sentences you practised each day.
+- It stays on your device and is never sent anywhere. Only the 100 most recent videos are kept.
+- You can delete it any time with **Clear history** in the extension's popup. Removing the extension also deletes it.
+
 ### Preferences
 - Your practice settings (language, playback speed, repeat count and pause length) are saved in your browser's extension storage (`chrome.storage.local`) so they're kept for next time.
 - They stay on your device and are never sent anywhere. Removing the extension deletes them.
@@ -34,7 +39,7 @@ The extension accesses the following data. Apart from online speech recognition 
 |-----------|----------------|
 | `activeTab` | To interact with the YouTube page when you click the extension icon |
 | `scripting` | To load the practice panel into the active YouTube tab when you activate the extension (e.g. after navigating between videos within YouTube). Runs only on youtube.com and only in response to your action. |
-| `storage` | To remember your practice settings on your device |
+| `storage` | To remember your practice settings and history on your device |
 | `host_permissions: youtube.com` | To inject the shadowing interface on YouTube video pages |
 
 ## Third-Party Services

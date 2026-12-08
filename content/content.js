@@ -29,6 +29,8 @@
   // While it does, our own video events are ignored. Bumped to cancel it.
   let previewing = false;
   let previewToken = 0;
+  // The YouTube video being practised, for history and resume.
+  let video = { id: null, title: '', lang: null, total: 0 };
 
   /**
    * Initialize: create UI overlay, show start screen.
@@ -41,7 +43,29 @@
     ShadowSpeech.onModeChange(ShadowUI.setSpeechMode);
     ShadowUI.onSettingChange(onSettingChange);
     await ShadowSettings.load();
-    ShadowUI.renderStart(startShadowing);
+    await showStart();
+  }
+
+  /** The start screen, offering to resume if this video was left unfinished. */
+  async function showStart() {
+    const record = await ShadowHistory.getVideo(currentVideoId());
+    const resume = record && !record.completed && record.resumeTime != null && record.resumeIndex > 0
+      ? { index: record.resumeIndex, total: record.total, average: ShadowHistory.averageOf(record.scores) }
+      : null;
+    // A session may have started, or YouTube navigated away and the panel was
+    // removed, while history was loading.
+    if (isActive || !document.getElementById('shadow-talk-overlay')) return;
+    ShadowUI.renderStart(startShadowing, resume);
+  }
+
+  function currentVideoId() {
+    return new URLSearchParams(location.search).get('v');
+  }
+
+  function currentVideoTitle() {
+    const h1 = document.querySelector('h1.ytd-watch-metadata, #title h1');
+    const text = h1 && h1.textContent.trim();
+    return text || document.title.replace(/^\(\d+\)\s*/, '').replace(/\s*-\s*YouTube\s*$/, '').trim();
   }
 
   function onSettingChange(key, value) {
@@ -52,7 +76,7 @@
    * Start the shadowing session.
    * @param {string} [selectedLang] - Language code from the UI selector (e.g. 'en-US')
    */
-  async function startShadowing(selectedLang) {
+  async function startShadowing(selectedLang, options = {}) {
     ShadowUI.renderLoading();
     let failed = false;
 
@@ -71,23 +95,30 @@
       language = selectedLang || ShadowSpeech.mapLanguage(result.language);
       ShadowUI.setSpeechMode(await (speechReady || ShadowSpeech.prepare(language)));
 
-      beginSession();
+      video = { id: currentVideoId(), title: currentVideoTitle(), lang: language, total: sentences.length };
+      let startIndex = 0;
+      if (options.resume) {
+        const record = await ShadowHistory.getVideo(video.id);
+        if (record && record.resumeTime != null) startIndex = sentenceIndexAt(record.resumeTime);
+        if (startIndex >= sentences.length) startIndex = 0;
+      }
+      beginSession(startIndex);
     } catch (err) {
       console.error('[ShadowTalk]', err);
       failed = true;
-      ShadowUI.renderError(err.message, () => startShadowing(selectedLang));
+      ShadowUI.renderError(err.message, () => startShadowing(selectedLang, options));
     }
   }
 
-  /** (Re)start practising from the first sentence. */
-  function beginSession() {
-    currentIndex = 0;
+  /** (Re)start practising, from the first sentence or `startIndex`. */
+  function beginSession(startIndex = 0) {
+    currentIndex = startIndex;
     results = new Map();
     attempt = 1;
     attemptFor = -1;
     isActive = true;
     if (originalRate === null) originalRate = ShadowPlayer.getPlaybackRate();
-    playSentence(0);
+    playSentence(startIndex);
   }
 
   /**
@@ -242,8 +273,10 @@
     phase = 'score';
     const sentence = sentences[index];
     const result = ShadowScoring.score(sentence.text, userTranscript);
+    const firstInSession = !results.has(index);
     const best = Math.max(result.score, results.get(index) || 0);
     results.set(index, best);
+    ShadowHistory.recordScore(video, sentence, result.score, firstInSession);
 
     ShadowUI.renderScore(result, sentence, index, sentences.length, {
       onStop: stopShadowing,
@@ -345,6 +378,8 @@
   function nextSentence(index) {
     stopListening();
     const next = index + 1;
+    // Next time, pick up at the sentence after this one (or mark it done).
+    ShadowHistory.setResume(video, sentences[next] || null, next);
     if (next >= sentences.length) {
       finishSession();
     } else {
@@ -393,7 +428,7 @@
    */
   function stopShadowing() {
     endSession();
-    ShadowUI.renderStart(startShadowing);
+    showStart();
   }
 
   /**
