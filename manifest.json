@@ -3,7 +3,7 @@
   "name": "Shadow Talk",
   "version": "1.1.0",
   "description": "Turn any YouTube video into a speaking practice tool. Shadow native speakers sentence by sentence.",
-  "permissions": ["activeTab", "scripting"],
+  "permissions": ["activeTab", "scripting", "storage"],
   "host_permissions": ["*://*.youtube.com/*"],
   "background": {
     "service_worker": "background.js"
@@ -18,9 +18,11 @@
     {
       "matches": ["*://*.youtube.com/watch*"],
       "js": [
+        "content/settings.js",
         "content/transcript.js",
         "content/player.js",
         "content/speech.js",
+        "content/recorder.js",
         "content/scoring.js",
         "content/ui.js",
         "content/content.js"

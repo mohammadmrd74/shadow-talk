@@ -14,6 +14,25 @@ const ShadowUI = (() => {
   let dragState = null;
   // 'local' | 'cloud' — where speech recognition runs, shown on the "your turn" screen.
   let speechMode = 'cloud';
+  // Called with (key, value) when the learner changes a setting in the panel.
+  let settingListener = null;
+  let shortcutsBound = false;
+
+  const PLAY_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+
+  // Keyboard shortcuts: each one clicks the panel button with that action, so
+  // a key always does exactly what its button does. Keys YouTube uses
+  // (k, j, l, m, f, t, c, i, arrows…) are avoided; Space is taken over only
+  // while the panel offers Done/Continue.
+  const SHORTCUTS = {
+    ' ': ['done', 'continue'],
+    r: ['replay'],
+    a: ['retry'],
+    s: ['skip'],
+    p: ['play-mine'],
+    b: ['compare'],
+    escape: ['stop'],
+  };
 
   /**
    * Create the overlay element and inject it into the page.
@@ -27,8 +46,125 @@ const ShadowUI = (() => {
     document.body.appendChild(overlay);
     _initDrag();
     _initResize();
+    _initSettingClicks();
+    _initShortcuts();
     _applySavedPos();
     return overlay;
+  }
+
+  // ---- Settings controls ----
+
+  function onSettingChange(fn) {
+    settingListener = fn;
+  }
+
+  /** Change a setting from the panel or a shortcut: save, update every control, notify. */
+  function changeSetting(key, value) {
+    if (!ShadowSettings.set(key, value)) return;
+    if (overlay) {
+      overlay.querySelectorAll(`[data-setting="${key}"]`).forEach((btn) => {
+        btn.setAttribute('aria-checked', String(btn.dataset.value === String(value)));
+      });
+    }
+    if (settingListener) settingListener(key, value);
+  }
+
+  function _initSettingClicks() {
+    overlay.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-setting]');
+      if (!btn || !overlay.contains(btn)) return;
+      const key = btn.dataset.setting;
+      const raw = btn.dataset.value;
+      changeSetting(key, key === 'rate' || key === 'repeat' ? Number(raw) : raw);
+    });
+  }
+
+  /** A row of radio-style buttons for one setting. `options` is [[value, text], …]. */
+  function _renderSegmented(key, options, label, compact = false) {
+    const current = String(ShadowSettings.get(key));
+    const title = key === 'rate' ? ' title="Speed — slower [  faster ]"' : '';
+    return `
+      <div class="st-seg${compact ? ' st-seg-compact' : ''}" role="radiogroup" aria-label="${label}"${title}>
+        ${options.map(([value, text]) => `
+          <button type="button" role="radio" data-setting="${key}" data-value="${value}"
+            aria-checked="${String(value) === current}">${text}</button>`).join('')}
+      </div>`;
+  }
+
+  function _rateOptions() {
+    return ShadowSettings.RATES.map((r) => [r, `${r}×`]);
+  }
+
+  function _stepRate(direction) {
+    const rates = ShadowSettings.RATES;
+    const i = rates.indexOf(ShadowSettings.get('rate'));
+    const next = rates[Math.max(0, Math.min(rates.length - 1, i + direction))];
+    if (next !== undefined && next !== ShadowSettings.get('rate')) changeSetting('rate', next);
+  }
+
+  /** Header for the in-session screens: progress count, speed switch, stop. */
+  function _sessionHeader(sentenceIndex, totalSentences) {
+    return `
+      <div class="st-header">
+        <span class="st-header-title">Shadow Talk</span>
+        <span class="st-header-info">${sentenceIndex + 1} / ${totalSentences}</span>
+        ${_renderSegmented('rate', _rateOptions(), 'Playback speed', true)}
+        <button class="st-close-btn" data-action="stop" aria-label="Stop (Esc)" title="Stop (Esc)">${CLOSE_ICON}</button>
+      </div>`;
+  }
+
+  /** One line of shortcut hints: [[key, text], …]. */
+  function _renderHints(hints) {
+    return `<div class="st-hints">${hints.map(([key, text]) =>
+      `<span><kbd>${key}</kbd> ${text}</span>`).join('')}</div>`;
+  }
+
+  // ---- Keyboard shortcuts ----
+
+  function _initShortcuts() {
+    if (shortcutsBound) return;
+    shortcutsBound = true;
+    // Capture phase on window runs before YouTube's own key handlers, so a key
+    // we use doesn't also pause the video or toggle anything.
+    window.addEventListener('keydown', _onKeyDown, true);
+  }
+
+  function _isTyping(e) {
+    const el = (e.composedPath && e.composedPath()[0]) || e.target;
+    if (!el || el.nodeType !== 1) return false;
+    if (el.isContentEditable) return true;
+    const tag = el.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+  }
+
+  function _onKeyDown(e) {
+    if (!overlay || !document.contains(overlay) || overlay.classList.contains('st-hidden')) return;
+    // Only during a session: the session screens have a Stop button.
+    if (!overlay.querySelector('[data-action="stop"]')) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || _isTyping(e)) return;
+
+    const key = e.key === ' ' ? ' ' : e.key.toLowerCase();
+
+    if (key === '[' || key === ']') {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      _stepRate(key === '[' ? -1 : 1);
+      return;
+    }
+
+    // Esc also leaves fullscreen; don't stop the session for that.
+    if (key === 'escape' && document.fullscreenElement) return;
+
+    const actions = SHORTCUTS[key];
+    if (!actions) return;
+    const btn = actions
+      .map((action) => overlay.querySelector(`[data-action="${action}"]`))
+      .find((b) => b && !b.disabled);
+    if (!btn) return;
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    btn.click();
   }
 
   /**
@@ -179,6 +315,18 @@ const ShadowUI = (() => {
               <option value="fa-IR">Persian (Farsi)</option>
             </select>
           </div>
+          <div class="st-setting-row">
+            <span class="st-label">Speed</span>
+            ${_renderSegmented('rate', _rateOptions(), 'Playback speed')}
+          </div>
+          <div class="st-setting-row">
+            <span class="st-label">Repeat each sentence</span>
+            ${_renderSegmented('repeat', ShadowSettings.REPEATS.map((n) => [n, `${n}×`]), 'Repeat each sentence')}
+          </div>
+          <div class="st-setting-row">
+            <span class="st-label">Pause length</span>
+            ${_renderSegmented('pause', [['short', 'Short'], ['normal', 'Normal'], ['long', 'Long']], 'Pause length')}
+          </div>
           <button class="st-btn st-btn-primary st-btn-block" data-action="start">
             Start Shadowing
           </button>
@@ -186,9 +334,13 @@ const ShadowUI = (() => {
       </div>
     `;
 
+    const select = overlay.querySelector('#st-lang-select');
+    const savedLang = ShadowSettings.get('lang');
+    if (savedLang && select.querySelector(`option[value="${savedLang}"]`)) select.value = savedLang;
+
     overlay.querySelector('[data-action="start"]').onclick = () => {
-      const lang = overlay.querySelector('#st-lang-select').value;
-      onStart(lang);
+      ShadowSettings.set('lang', select.value);
+      onStart(select.value);
     };
     overlay.querySelector('[data-action="close"]').onclick = () => hide();
   }
@@ -245,11 +397,7 @@ const ShadowUI = (() => {
   function renderPlaying(sentence, sentenceIndex, totalSentences, onStop) {
     show();
     overlay.innerHTML = `
-      <div class="st-header">
-        <span class="st-header-title">Shadow Talk</span>
-        <span class="st-header-info">${sentenceIndex + 1} / ${totalSentences}</span>
-        <button class="st-close-btn" data-action="stop" aria-label="Close">${CLOSE_ICON}</button>
-      </div>
+      ${_sessionHeader(sentenceIndex, totalSentences)}
       <div class="st-body">
         ${_renderProgress(sentenceIndex, totalSentences)}
         <div class="st-status">
@@ -280,18 +428,15 @@ const ShadowUI = (() => {
   /**
    * Render the "your turn" state — video paused, waiting for user to speak.
    */
-  function renderListening(sentence, sentenceIndex, totalSentences, callbacks) {
+  function renderListening(sentence, sentenceIndex, totalSentences, callbacks, attempt = 1, repeat = 1) {
     show();
+    const tryText = repeat > 1 ? ` · try ${attempt} of ${repeat}` : '';
     overlay.innerHTML = `
-      <div class="st-header">
-        <span class="st-header-title">Shadow Talk</span>
-        <span class="st-header-info">${sentenceIndex + 1} / ${totalSentences}</span>
-        <button class="st-close-btn" data-action="stop" aria-label="Close">${CLOSE_ICON}</button>
-      </div>
+      ${_sessionHeader(sentenceIndex, totalSentences)}
       <div class="st-body">
         ${_renderProgress(sentenceIndex, totalSentences)}
         <div class="st-sentence">
-          <div class="st-label">Repeat this sentence</div>
+          <div class="st-label">Repeat this sentence${tryText}</div>
           <div class="st-sentence-text">${_escapeHtml(sentence.text)}</div>
         </div>
         <div class="st-mic">
@@ -306,10 +451,11 @@ const ShadowUI = (() => {
       </div>
       <div class="st-footer">
         <div class="st-buttons">
-          <button class="st-btn st-btn-primary" data-action="done">Done</button>
-          <button class="st-btn st-btn-secondary" data-action="replay">Replay</button>
-          <button class="st-btn st-btn-secondary" data-action="skip">Skip</button>
+          <button class="st-btn st-btn-primary" data-action="done" title="Done (Space)">Done</button>
+          <button class="st-btn st-btn-secondary" data-action="replay" title="Replay (R)">Replay</button>
+          <button class="st-btn st-btn-secondary" data-action="skip" title="Skip (S)">Skip</button>
         </div>
+        ${_renderHints([['Space', 'done'], ['R', 'replay'], ['S', 'skip'], ['[ ]', 'speed']])}
       </div>
     `;
 
@@ -323,10 +469,9 @@ const ShadowUI = (() => {
    * Auto-advance delay (ms), scaled to the score: a good rep moves on quickly,
    * a poor rep gives the learner time to read the word-diff.
    */
-  function _autoAdvanceDelay(score) {
-    if (score >= 80) return 2000;
-    if (score >= 50) return 3000;
-    return 4500;
+  function _autoAdvanceDelay(score, factor = 1) {
+    const base = score >= 80 ? 2000 : score >= 50 ? 3000 : 4500;
+    return Math.round(base * factor);
   }
 
   /**
@@ -337,7 +482,16 @@ const ShadowUI = (() => {
    * auto-advance off, or hovering the panel cancels the countdown so the
    * learner can study at their own pace. `Continue` always advances now.
    */
-  function renderScore(result, sentence, sentenceIndex, totalSentences, callbacks, autoAdvance) {
+  /**
+   * `info`: { attempt, repeat, best, canPlayback, delayFactor }. With repeats,
+   * Continue becomes "Again" until the last try; `best` is the best score so
+   * far for this sentence.
+   */
+  function renderScore(result, sentence, sentenceIndex, totalSentences, callbacks, autoAdvance, info = {}) {
+    const { attempt = 1, repeat = 1, best = result.score, canPlayback = false, delayFactor = 1 } = info;
+    const moreTries = attempt < repeat;
+    const continueText = moreTries ? `Again (${attempt + 1}/${repeat})` : 'Continue';
+    const bestText = attempt > 1 ? ` · best ${best}%` : '';
     const scoreClass =
       result.score >= 80 ? 'st-score-great' :
       result.score >= 50 ? 'st-score-good' : 'st-score-poor';
@@ -348,23 +502,26 @@ const ShadowUI = (() => {
 
     show();
     overlay.innerHTML = `
-      <div class="st-header">
-        <span class="st-header-title">Shadow Talk</span>
-        <span class="st-header-info">${sentenceIndex + 1} / ${totalSentences}</span>
-        <button class="st-close-btn" data-action="stop" aria-label="Close">${CLOSE_ICON}</button>
-      </div>
+      ${_sessionHeader(sentenceIndex, totalSentences)}
       <div class="st-body">
         ${_renderProgress(sentenceIndex + 1, totalSentences)}
         <div class="st-score">
           <div class="st-score-number ${scoreClass}">${result.score}%</div>
-          <div class="st-score-label">${scoreLabel} (${result.matchedCount}/${result.totalCount} words)</div>
+          <div class="st-score-label">${scoreLabel} (${result.matchedCount}/${result.totalCount} words)${bestText}</div>
         </div>
         <div class="st-sentence">
           <div class="st-label">Original</div>
           <div class="st-sentence-text">${_renderWordDiff(result.words)}</div>
         </div>
         <div class="st-sentence">
-          <div class="st-label">You said</div>
+          <div class="st-label-row">
+            <span class="st-label">You said</span>
+            ${canPlayback ? `
+              <span class="st-mini-actions">
+                <button type="button" class="st-mini-btn" data-action="play-mine" title="Hear yourself (P)">${PLAY_ICON}You</button>
+                <button type="button" class="st-mini-btn" data-action="compare" title="Original, then you (B)">${PLAY_ICON}Both</button>
+              </span>` : ''}
+          </div>
           <div class="st-sentence-text">${_renderUserWords(result.userWords)}</div>
         </div>
       </div>
@@ -373,14 +530,19 @@ const ShadowUI = (() => {
           <div class="st-countdown-fill"></div>
         </div>
         <div class="st-buttons">
-          <button class="st-btn st-btn-secondary" data-action="replay">Replay</button>
-          <button class="st-btn st-btn-secondary" data-action="retry">Retry</button>
-          <button class="st-btn st-btn-primary" data-action="continue">Continue</button>
+          <button class="st-btn st-btn-secondary" data-action="replay" title="Replay (R)">Replay</button>
+          <button class="st-btn st-btn-secondary" data-action="retry" title="Retry (A)">Retry</button>
+          <button class="st-btn st-btn-primary" data-action="continue" title="${continueText} (Space)">${continueText}</button>
         </div>
-        <label class="st-auto-toggle">
-          <input type="checkbox" data-action="toggle-auto" ${autoAdvance ? 'checked' : ''}>
-          <span>Auto-continue</span>
-        </label>
+        <div class="st-footer-row">
+          <label class="st-auto-toggle">
+            <input type="checkbox" data-action="toggle-auto" ${autoAdvance ? 'checked' : ''}>
+            <span>Auto-continue</span>
+          </label>
+          ${_renderHints(canPlayback
+            ? [['Space', moreTries ? 'again' : 'next'], ['A', 'retry'], ['P', 'hear you']]
+            : [['Space', moreTries ? 'again' : 'next'], ['A', 'retry'], ['R', 'replay']])}
+        </div>
       </div>
     `;
 
@@ -407,7 +569,7 @@ const ShadowUI = (() => {
 
     const startAuto = () => {
       cancelled = false;
-      const delay = _autoAdvanceDelay(result.score);
+      const delay = _autoAdvanceDelay(result.score, delayFactor);
       const bar = overlay.querySelector('.st-countdown');
       const fill = overlay.querySelector('.st-countdown-fill');
       if (bar) bar.classList.remove('st-hidden');
@@ -443,6 +605,16 @@ const ShadowUI = (() => {
       cancelAuto();
       callbacks.onContinue();
     };
+    if (canPlayback) {
+      overlay.querySelector('[data-action="play-mine"]').onclick = () => {
+        cancelAuto();
+        callbacks.onPlayMine();
+      };
+      overlay.querySelector('[data-action="compare"]').onclick = () => {
+        cancelAuto();
+        callbacks.onCompare();
+      };
+    }
 
     const toggle = overlay.querySelector('[data-action="toggle-auto"]');
     toggle.onchange = () => {
@@ -541,6 +713,8 @@ const ShadowUI = (() => {
     renderStart,
     renderLoading,
     setSpeechMode,
+    onSettingChange,
+    changeSetting,
     renderError,
     renderPlaying,
     setPaused,

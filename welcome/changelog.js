@@ -15,6 +15,37 @@
 const SHADOW_CHANGELOG = {
   releases: [
     {
+      version: '1.2.0',
+      title: 'Hear yourself next to the speaker',
+      items: [
+        {
+          title: 'Record and compare',
+          text: 'After each try, press \u25b6 You to hear yourself, or \u25b6 Both to hear the speaker and then you. ' +
+            'Only your latest try is kept, in memory, and it\u2019s never saved or uploaded.',
+        },
+        {
+          title: 'Slow it down',
+          text: 'Pick 0.5\u00d7, 0.75\u00d7 or 1\u00d7 speed right in the panel. Your normal YouTube speed comes back when you stop.',
+        },
+        {
+          title: 'Repeat each sentence',
+          text: 'Practise every sentence 2 or 3 times before moving on. Shadow Talk keeps your best score.',
+        },
+        {
+          title: 'Take your time',
+          text: 'Set the pause length to Long if you get cut off mid-sentence, or Short to keep a fast pace.',
+        },
+        {
+          title: 'Keyboard shortcuts',
+          text: 'Space for Done / Continue, R to replay, A to retry, S to skip, P to hear yourself, [ and ] for speed, Esc to stop.',
+        },
+        {
+          title: 'Remembers your settings',
+          text: 'Your language, speed, repeat and pause settings are kept for next time.',
+        },
+      ],
+    },
+    {
       version: '1.1.0',
       title: 'Your voice stays on your computer',
       items: [
@@ -54,10 +85,10 @@ const SHADOW_CHANGELOG = {
 
   // Shown under "Coming next". Keep it honest: only things on the roadmap.
   upcoming: [
-    'Playback speed control',
-    'Keyboard shortcuts',
-    'Repeat each sentence and longer pauses',
-    'Record yourself and compare with the speaker',
+    'Practice history and resume where you left off',
+    'Your most-missed words',
+    'Click a word to hear it',
+    'Daily goal and streak',
   ],
 };
 

@@ -16,7 +16,7 @@
 </head>
 <body>
   <h1>Privacy Policy — Shadow Talk</h1>
-  <p><strong>Last updated:</strong> December 5, 2026</p>
+  <p><strong>Last updated:</strong> December 7, 2026</p>
 
   <h2>Overview</h2>
   <p>Shadow Talk is a browser extension that helps users practice speaking by shadowing YouTube videos. This privacy policy explains what data the extension accesses and how it is handled.</p>
@@ -31,18 +31,20 @@
   <p>The extension reads caption/transcript data from YouTube video pages to display sentences for shadowing practice. This data is read directly from the YouTube page you are viewing and is not sent anywhere.</p>
 
   <h3>Speech Recognition</h3>
-  <p>The extension uses the Web Speech API built into your browser (Chrome) to recognize your speech during practice sessions. The extension itself does not record, store, or transmit any audio.</p>
+  <p>The extension uses the Web Speech API built into your browser (Chrome) to recognize your speech during practice sessions.</p>
+  <p><strong>Hearing yourself:</strong> while you speak, the extension records your attempt so you can play it back next to the speaker. Only your latest attempt is kept, in memory. It is deleted when you move to the next sentence or stop, and is never saved to disk or uploaded. The microphone is only on while you're speaking.</p>
   <p><strong>On-device first:</strong> the extension asks Chrome to recognize speech on your device. If Chrome supports this for your language, it downloads a language pack once, and your audio never leaves your computer.</p>
   <p><strong>Online fallback:</strong> if on-device recognition isn't available (an older Chrome version, or an unsupported language), Chrome sends your audio to Google's speech service for processing. The practice panel shows which mode is in use while you speak. See <a href="https://policies.google.com/privacy">Google's Privacy Policy</a> for how Google handles it.</p>
 
   <h3>Preferences</h3>
-  <p>Preferences such as your selected language are kept in memory for the current session only. Nothing is persisted to disk or sent anywhere.</p>
+  <p>Your practice settings (language, playback speed, repeat count and pause length) are saved in your browser's extension storage so they're kept for next time. They stay on your device and are never sent anywhere. Removing the extension deletes them.</p>
 
   <h2>Permissions Explained</h2>
   <table>
     <tr><th>Permission</th><th>Why It's Needed</th></tr>
     <tr><td>activeTab</td><td>To interact with the YouTube page when you click the extension icon</td></tr>
     <tr><td>scripting</td><td>To load the practice panel into the active YouTube tab when you activate the extension (e.g. after navigating between videos within YouTube). Runs only on youtube.com and only in response to your action.</td></tr>
+    <tr><td>storage</td><td>To remember your practice settings on your device</td></tr>
     <tr><td>host_permissions: youtube.com</td><td>To inject the shadowing interface on YouTube video pages</td></tr>
   </table>
 

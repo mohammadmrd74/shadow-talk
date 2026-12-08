@@ -1,6 +1,6 @@
 # Privacy Policy — Shadow Talk
 
-**Last updated:** December 5, 2026
+**Last updated:** December 7, 2026
 
 ## Overview
 
@@ -22,11 +22,11 @@ The extension accesses the following data. Apart from online speech recognition 
 - The extension uses the Web Speech API built into your browser (Chrome) to recognize your speech during practice sessions.
 - **On-device first:** the extension asks Chrome to recognize speech on your device. If Chrome supports this for your language, it downloads a language pack once, and your audio never leaves your computer.
 - **Online fallback:** if on-device recognition isn't available (an older Chrome version, or an unsupported language), Chrome sends your audio to Google's speech service for processing. The practice panel shows which mode is in use while you speak. See [Google's Privacy Policy](https://policies.google.com/privacy) for how Google handles it.
-- The extension itself does not record, store, or transmit any audio.
+- **Hearing yourself:** while you speak, the extension records your attempt so you can play it back next to the speaker. Only your latest attempt is kept, in memory. It is deleted when you move to the next sentence or stop, and is never saved to disk or uploaded. The microphone is only on while you're speaking.
 
 ### Preferences
-- Preferences such as your selected language are kept in memory for the current session only.
-- Nothing is persisted to disk or sent anywhere.
+- Your practice settings (language, playback speed, repeat count and pause length) are saved in your browser's extension storage (`chrome.storage.local`) so they're kept for next time.
+- They stay on your device and are never sent anywhere. Removing the extension deletes them.
 
 ## Permissions Explained
 
@@ -34,6 +34,7 @@ The extension accesses the following data. Apart from online speech recognition 
 |-----------|----------------|
 | `activeTab` | To interact with the YouTube page when you click the extension icon |
 | `scripting` | To load the practice panel into the active YouTube tab when you activate the extension (e.g. after navigating between videos within YouTube). Runs only on youtube.com and only in response to your action. |
+| `storage` | To remember your practice settings on your device |
 | `host_permissions: youtube.com` | To inject the shadowing interface on YouTube video pages |
 
 ## Third-Party Services

@@ -41,9 +41,11 @@ chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
  * (ISOLATED) world. `content.js` must come last — it depends on the others.
  */
 const ISOLATED_SCRIPTS = [
+  'content/settings.js',
   'content/transcript.js',
   'content/player.js',
   'content/speech.js',
+  'content/recorder.js',
   'content/scoring.js',
   'content/ui.js',
   'content/content.js',

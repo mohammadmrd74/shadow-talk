@@ -466,3 +466,168 @@ html[dark] #shadow-talk-overlay {
   color: var(--st-text-2);
   margin-bottom: 16px;
 }
+
+/* Header title gives way first when the panel is narrow */
+.st-header-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.st-header .st-seg {
+  margin-left: auto;
+}
+
+.st-header .st-seg + .st-close-btn {
+  margin-left: 0;
+}
+
+/* Segmented control (YouTube chip style): speed, repeat, pause length */
+.st-seg {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--st-chip);
+}
+
+.st-seg button {
+  min-width: 44px;
+  height: 28px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--st-text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.st-seg button:hover {
+  background: var(--st-chip-hover);
+}
+
+.st-seg button[aria-checked="true"] {
+  background: var(--st-text);
+  color: var(--st-inverse);
+}
+
+.st-seg button:focus-visible {
+  outline: 2px solid var(--st-blue);
+  outline-offset: 1px;
+}
+
+.st-seg-compact button {
+  min-width: 0;
+  height: 24px;
+  padding: 0 7px;
+  font-size: 12px;
+}
+
+/* Start screen: one setting per row, label left, control right */
+.st-setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.st-setting-row .st-label {
+  margin-bottom: 0;
+}
+
+.st-setting-row:last-of-type {
+  margin-bottom: 16px;
+}
+
+/* Label with small actions on the right ("You said  ▶ You  ▶ Both") */
+.st-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.st-label-row .st-label {
+  margin-bottom: 0;
+}
+
+.st-mini-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.st-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 24px;
+  padding: 0 8px 0 4px;
+  border: none;
+  border-radius: 12px;
+  background: var(--st-chip);
+  color: var(--st-text);
+  fill: currentColor;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.st-mini-btn:hover {
+  background: var(--st-chip-hover);
+}
+
+.st-mini-btn:focus-visible {
+  outline: 2px solid var(--st-blue);
+  outline-offset: 1px;
+}
+
+/* Score footer: auto-continue switch and shortcut hints on one line */
+.st-footer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 12px;
+}
+
+.st-footer-row .st-auto-toggle {
+  margin-top: 0;
+}
+
+.st-footer-row .st-hints {
+  margin-top: 0;
+}
+
+/* Keyboard shortcut hints */
+.st-hints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 10px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--st-text-2);
+}
+
+.st-hints kbd {
+  display: inline-block;
+  min-width: 18px;
+  padding: 0 4px;
+  border: 1px solid var(--st-divider);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+  color: var(--st-text);
+}

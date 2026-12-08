@@ -1,5 +1,6 @@
 /**
- * content.js — Main content script. Wires transcript, player, speech, scoring, and UI together.
+ * content.js — Main content script. Wires transcript, player, speech,
+ * recording, scoring, settings and UI together.
  */
 
 (() => {
@@ -8,7 +9,11 @@
   let language = 'en-US';
   let currentIndex = 0;
   let isActive = false;
-  let scores = [];
+  // Best score per sentence index for this session (skips count as 0).
+  let results = new Map();
+  // Which try of the current sentence this is, with "Repeat each sentence" > 1.
+  let attempt = 1;
+  let attemptFor = -1;
   // Auto-advance to the next sentence after showing the score. Session-only
   // (resets to true each session); toggled from the score screen.
   let autoAdvance = true;
@@ -18,17 +23,29 @@
   // Bumped per listen so a late result from an aborted listen is ignored.
   let listenToken = 0;
   let boundVideo = null;
+  // The video's speed before the session, restored when it ends.
+  let originalRate = null;
+  // "Both" plays the original sentence on the video, then the recording.
+  // While it does, our own video events are ignored. Bumped to cancel it.
+  let previewing = false;
+  let previewToken = 0;
 
   /**
    * Initialize: create UI overlay, show start screen.
    */
-  function init() {
+  async function init() {
     // Prevent double-init
     if (document.getElementById('shadow-talk-overlay')) return;
 
     ShadowUI.create();
     ShadowSpeech.onModeChange(ShadowUI.setSpeechMode);
+    ShadowUI.onSettingChange(onSettingChange);
+    await ShadowSettings.load();
     ShadowUI.renderStart(startShadowing);
+  }
+
+  function onSettingChange(key, value) {
+    if (key === 'rate' && isActive) ShadowPlayer.setPlaybackRate(value);
   }
 
   /**
@@ -53,16 +70,24 @@
       // Use user-selected language for speech recognition, fall back to transcript language
       language = selectedLang || ShadowSpeech.mapLanguage(result.language);
       ShadowUI.setSpeechMode(await (speechReady || ShadowSpeech.prepare(language)));
-      currentIndex = 0;
-      scores = [];
-      isActive = true;
 
-      playSentence(currentIndex);
+      beginSession();
     } catch (err) {
       console.error('[ShadowTalk]', err);
       failed = true;
       ShadowUI.renderError(err.message, () => startShadowing(selectedLang));
     }
+  }
+
+  /** (Re)start practising from the first sentence. */
+  function beginSession() {
+    currentIndex = 0;
+    results = new Map();
+    attempt = 1;
+    attemptFor = -1;
+    isActive = true;
+    if (originalRate === null) originalRate = ShadowPlayer.getPlaybackRate();
+    playSentence(0);
   }
 
   /**
@@ -74,7 +99,9 @@
       return;
     }
 
+    cancelPreview();
     bindVideoEvents();
+    ShadowPlayer.setPlaybackRate(ShadowSettings.get('rate'));
     ShadowPlayer.seekTo(sentences[index].startTime);
     ShadowPlayer.play();
     followSentence(index);
@@ -86,6 +113,10 @@
    */
   function followSentence(index) {
     const sentence = sentences[index];
+    if (index !== attemptFor) {
+      attemptFor = index;
+      attempt = 1;
+    }
     currentIndex = index;
     phase = 'playing';
     ShadowUI.renderPlaying(sentence, index, sentences.length, stopShadowing);
@@ -105,7 +136,7 @@
    * was doing and follow the sentence at the video's current position.
    */
   function syncToVideo() {
-    ShadowSpeech.abort();
+    stopListening();
     const index = sentenceIndexAt(ShadowPlayer.getCurrentTime());
     if (index >= sentences.length) {
       finishSession();
@@ -120,6 +151,7 @@
   }
 
   function onVideoPlay() {
+    if (previewing) return;
     if (phase === 'playing') {
       ShadowUI.setPaused(false);
     } else if (phase === 'listening' || phase === 'score') {
@@ -128,7 +160,7 @@
   }
 
   function onVideoSeeked() {
-    if (phase === 'idle') return;
+    if (phase === 'idle' || previewing) return;
     const t = ShadowPlayer.getCurrentTime();
     const current = sentences[currentIndex];
     // Our own seek to the sentence start lands here too.
@@ -154,52 +186,64 @@
     boundVideo = null;
   }
 
+  /** Stop listening and recording, dropping the attempt in progress. */
+  function stopListening() {
+    ShadowSpeech.abort();
+    ShadowRecorder.discard();
+  }
+
   /**
    * Video has paused at sentence end. Now prompt user to speak.
    */
   function promptUser(index) {
     if (!isActive) return;
 
+    cancelPreview();
     phase = 'listening';
     const token = ++listenToken;
     const isCurrentListen = () => isActive && token === listenToken && phase === 'listening';
     const sentence = sentences[index];
+    const pause = ShadowSettings.pausePreset();
 
     ShadowUI.renderListening(sentence, index, sentences.length, {
       onStop: stopShadowing,
       onDone: () => ShadowSpeech.stop(),
       onReplay: () => replaySentence(index),
       onSkip: () => skipSentence(index),
-    });
+    }, attempt, ShadowSettings.get('repeat'));
+
+    // Record the attempt alongside recognition so the learner can hear it.
+    ShadowRecorder.start();
 
     // Start listening with live preview callback
-    ShadowSpeech.listen(language, 20000, 2000, (liveText) => {
+    ShadowSpeech.listen(language, pause.listenMs, pause.silenceMs, (liveText) => {
       // Update the UI with what the user is saying in real-time
       const liveEl = document.querySelector('.st-live-text');
       if (liveEl) liveEl.textContent = liveText;
     })
-      .then((result) => {
-        if (!isCurrentListen()) return;
-        showScore(index, result.transcript);
-      })
       .catch((err) => {
         console.error('[ShadowTalk] Speech error:', err);
+        return { transcript: '' };
+      })
+      .then(async (result) => {
         if (!isCurrentListen()) return;
-        showScore(index, '');
+        const canPlayback = await ShadowRecorder.stop();
+        if (!isCurrentListen()) return;
+        showScore(index, result.transcript, canPlayback);
       });
   }
 
   /**
    * Show the scoring result.
    */
-  function showScore(index, userTranscript) {
+  function showScore(index, userTranscript, canPlayback) {
     if (!isActive) return;
 
     phase = 'score';
     const sentence = sentences[index];
     const result = ShadowScoring.score(sentence.text, userTranscript);
-
-    scores.push(result.score);
+    const best = Math.max(result.score, results.get(index) || 0);
+    results.set(index, best);
 
     ShadowUI.renderScore(result, sentence, index, sentences.length, {
       onStop: stopShadowing,
@@ -207,26 +251,82 @@
       onRetry: () => retrySentence(index),
       // The auto-advance timer can fire after the session moved on.
       onContinue: () => {
-        if (phase === 'score' && currentIndex === index) nextSentence(index);
+        if (phase === 'score' && currentIndex === index) continueAfterScore(index);
       },
       onToggleAuto: (enabled) => { autoAdvance = enabled; },
-    }, autoAdvance);
+      onPlayMine: () => playMine(),
+      onCompare: () => compareWithOriginal(index),
+    }, autoAdvance, {
+      attempt,
+      repeat: ShadowSettings.get('repeat'),
+      best,
+      canPlayback,
+      delayFactor: ShadowSettings.pausePreset().countdownFactor,
+    });
+  }
+
+  /** After a score: another try of the same sentence, or the next sentence. */
+  function continueAfterScore(index) {
+    if (attempt < ShadowSettings.get('repeat')) {
+      attempt++;
+      stopListening();
+      playSentence(index);
+    } else {
+      nextSentence(index);
+    }
+  }
+
+  /** Play back the learner's latest attempt. */
+  function playMine() {
+    if (phase !== 'score') return;
+    cancelPreview();
+    ShadowRecorder.play();
+  }
+
+  /** Play the original sentence on the video, then the learner's attempt. */
+  async function compareWithOriginal(index) {
+    if (phase !== 'score') return;
+    cancelPreview();
+    const token = previewToken;
+    const sentence = sentences[index];
+
+    previewing = true;
+    ShadowPlayer.setPlaybackRate(ShadowSettings.get('rate'));
+    ShadowPlayer.seekTo(sentence.startTime);
+    ShadowPlayer.play();
+    await new Promise((resolve) => ShadowPlayer.watchForTime(sentence.endTime, resolve));
+    if (token !== previewToken) return;
+    previewing = false;
+
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    if (token !== previewToken || phase !== 'score') return;
+    ShadowRecorder.play();
+  }
+
+  /** Stop any "You"/"Both" playback in progress. */
+  function cancelPreview() {
+    previewToken++;
+    ShadowRecorder.stopPlayback();
+    if (previewing) {
+      previewing = false;
+      ShadowPlayer.stopWatching();
+      ShadowPlayer.pause();
+    }
   }
 
   /**
    * Replay the current sentence (seek back and play again).
    */
   function replaySentence(index) {
-    ShadowSpeech.abort();
+    stopListening();
     playSentence(index);
   }
 
   /**
-   * Retry speaking the same sentence (don't replay video).
+   * Retry speaking the same sentence (don't replay video). The best score
+   * for the sentence is kept.
    */
   function retrySentence(index) {
-    // Remove last score since we're retrying
-    if (scores.length > 0) scores.pop();
     promptUser(index);
   }
 
@@ -234,8 +334,8 @@
    * Skip to next sentence.
    */
   function skipSentence(index) {
-    ShadowSpeech.abort();
-    scores.push(0); // count skip as 0
+    stopListening();
+    if (!results.has(index)) results.set(index, 0); // count a skip as 0
     nextSentence(index);
   }
 
@@ -243,7 +343,7 @@
    * Move to the next sentence.
    */
   function nextSentence(index) {
-    ShadowSpeech.abort();
+    stopListening();
     const next = index + 1;
     if (next >= sentences.length) {
       finishSession();
@@ -252,17 +352,28 @@
     }
   }
 
+  /** Leave the session: stop listening, release the video and its speed. */
+  function endSession() {
+    isActive = false;
+    phase = 'idle';
+    cancelPreview();
+    unbindVideoEvents();
+    ShadowPlayer.stopWatching();
+    stopListening();
+    ShadowPlayer.pause();
+    if (originalRate !== null) {
+      ShadowPlayer.setPlaybackRate(originalRate);
+      originalRate = null;
+    }
+  }
+
   /**
    * End the shadowing session — show summary.
    */
   function finishSession() {
-    isActive = false;
-    phase = 'idle';
-    unbindVideoEvents();
-    ShadowPlayer.stopWatching();
-    ShadowSpeech.abort();
-    ShadowPlayer.pause();
+    endSession();
 
+    const scores = [...results.values()];
     const avg =
       scores.length > 0
         ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length)
@@ -270,12 +381,7 @@
 
     ShadowUI.renderComplete(
       { averageScore: avg, totalSentences: scores.length },
-      () => {
-        currentIndex = 0;
-        scores = [];
-        isActive = true;
-        playSentence(0);
-      },
+      () => beginSession(0),
       () => {
         ShadowUI.hide();
       }
@@ -286,12 +392,7 @@
    * Stop shadowing entirely.
    */
   function stopShadowing() {
-    isActive = false;
-    phase = 'idle';
-    unbindVideoEvents();
-    ShadowPlayer.stopWatching();
-    ShadowSpeech.abort();
-    ShadowPlayer.pause();
+    endSession();
     ShadowUI.renderStart(startShadowing);
   }
 

@@ -17,7 +17,7 @@ HOW IT WORKS
 4. The video pauses — now it's your turn to repeat the sentence
 5. Shadow Talk listens to your speech and scores your accuracy
 6. See a word-by-word comparison: green for correct, red for missed
-7. It automatically advances to the next sentence (a quick countdown you can cancel), or use Replay to try again
+7. Hear yourself next to the speaker, then move on automatically (a quick countdown you can cancel), or use Replay to try again
 
 WHY SHADOWING WORKS
 Shadowing is a language learning method used by interpreters and polyglots worldwide. By mimicking native speakers sentence-by-sentence, you train:
@@ -31,6 +31,12 @@ FEATURES
 - On-device speech recognition in Chrome: your voice stays on your computer (where Chrome supports your language)
 - Word-level scoring with visual diff (correct / close match / missed)
 - Live preview of what you're saying as you speak
+- Hear yourself: play back your attempt, or the speaker and then you, to compare
+- Slow the video down to 0.5× or 0.75× for hard sentences
+- Repeat each sentence 2 or 3 times; your best score counts
+- Adjustable pause length, so beginners aren't cut off mid-sentence
+- Keyboard shortcuts for everything (Space, R, A, S, P, [ ], Esc)
+- Remembers your language and settings
 - Replay, retry, and skip controls
 - Auto-advance with a cancellable countdown so you keep your speaking rhythm
 - Draggable panel — move it anywhere over the video
@@ -42,7 +48,7 @@ FEATURES
 PRIVACY
 - No account required — install and start practicing immediately
 - Speech recognition runs on your device when Chrome supports it for your language (Chrome downloads a one-time language pack). Otherwise Chrome uses Google's online speech service, and the panel tells you so
-- The extension itself never records, stores or uploads your audio
+- Your latest attempt is kept in memory only so you can play it back. It's deleted when you move on and never saved or uploaded
 - No external APIs, no tracking, no analytics
 - Your scores are never uploaded anywhere
 - Open source: inspect every line of code yourself
@@ -53,7 +59,8 @@ English (US/UK), Spanish, French, German, Italian, Portuguese (BR/PT), Dutch, Ru
 TIPS FOR BEST RESULTS
 - Use videos with clear speech (interviews, TED talks, language lessons)
 - Start with slower-paced videos and work your way up
-- Use the Replay button to hear difficult sentences again
+- Use the Replay button to hear difficult sentences again, or slow the video down
+- Press ▶ Both to hear the speaker and then yourself — it's the fastest way to spot the difference
 - Don't worry about perfect scores — 70-80% is great for practice
 
 OPEN SOURCE

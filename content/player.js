@@ -34,7 +34,10 @@ const ShadowPlayer = (() => {
   function play() {
     const video = getVideo();
     if (video && video.paused) {
-      video.play();
+      // play() rejects with AbortError when a pause() interrupts it (e.g.
+      // stopping "Both" playback). That's expected, not an error.
+      const p = video.play();
+      if (p && p.catch) p.catch(() => {});
     }
   }
 
