@@ -1,5 +1,10 @@
 # Chrome Web Store Listing
 
+Paste only the "Detailed Description" section into the store's description
+field. Never add a list of keywords or tags: the store has no tags field, and
+1.2.0 was rejected on 2026-12-10 for "keyword spam" because a tag list ended
+up in the description.
+
 ## Name
 Shadow Talk — YouTube Speaking Practice
 
@@ -45,8 +50,8 @@ FEATURES
 - Replay, retry, and skip controls
 - Auto-advance with a cancellable countdown so you keep your speaking rhythm
 - Draggable panel — move it anywhere over the video
-- 20 languages supported including English, Spanish, French, German, Japanese, Korean, Chinese, Arabic, Hindi, Persian, and more
-- Dark-themed overlay that doesn't block the video
+- Works in 20 languages (see below)
+- Panel matches YouTube's light and dark themes
 - Progress bar tracking your session
 - Average score summary at the end
 
@@ -78,6 +83,3 @@ Education
 
 ## Language
 All languages
-
-## Tags
-language learning, speaking practice, shadowing, pronunciation, YouTube, speech recognition
