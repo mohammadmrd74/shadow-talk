@@ -18,6 +18,15 @@ const ShadowUI = (() => {
   let settingListener = null;
   let shortcutsBound = false;
 
+  const CHEVRON_ICON = '<svg class="st-chevron" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m7 10 5 5 5-5z"/></svg>';
+
+  // The session's sentence list (Day 9): { sentences, scores: Map(index → best),
+  // onJump(index) }, set while a session runs. `listOpen` is kept between
+  // screens; `listCurrent` is the sentence the panel is on.
+  let listData = null;
+  let listOpen = false;
+  let listCurrent = 0;
+
   const PLAY_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
 
   // Keyboard shortcuts: each one clicks the panel button with that action, so
@@ -47,6 +56,7 @@ const ShadowUI = (() => {
     _initDrag();
     _initResize();
     _initSettingClicks();
+    _initListClicks();
     _initShortcuts();
     _applySavedPos();
     return overlay;
@@ -102,15 +112,79 @@ const ShadowUI = (() => {
     if (next !== undefined && next !== ShadowSettings.get('rate')) changeSetting('rate', next);
   }
 
-  /** Header for the in-session screens: progress count, speed switch, stop. */
+  /**
+   * Header for the in-session screens: sentence count (opens the sentence
+   * list), speed switch, stop. The list, when open, sits right below it.
+   */
   function _sessionHeader(sentenceIndex, totalSentences) {
+    listCurrent = sentenceIndex;
+    const count = `${sentenceIndex + 1} / ${totalSentences}`;
+    const info = listData
+      ? `<button type="button" class="st-header-info st-list-toggle" data-action="toggle-list"
+          aria-expanded="${listOpen}" title="All sentences">${count}${CHEVRON_ICON}</button>`
+      : `<span class="st-header-info">${count}</span>`;
+    // The caller sets innerHTML right after; scroll the list once it exists.
+    if (listData && listOpen) requestAnimationFrame(_scrollListToCurrent);
     return `
       <div class="st-header">
         <span class="st-header-title">Shadow Talk</span>
-        <span class="st-header-info">${sentenceIndex + 1} / ${totalSentences}</span>
+        ${info}
         ${_renderSegmented('rate', _rateOptions(), 'Playback speed', true)}
         <button class="st-close-btn" data-action="stop" aria-label="Stop (Esc)" title="Stop (Esc)">${CLOSE_ICON}</button>
-      </div>`;
+      </div>${listData && listOpen ? _renderSentenceList() : ''}`;
+  }
+
+  // ---- Sentence list ----
+
+  /** Give the panel the session's sentences and scores, so it can list them. */
+  function setSentenceList(sentences, scores, onJump) {
+    listData = { sentences, scores, onJump };
+  }
+
+  function clearSentenceList() {
+    listData = null;
+  }
+
+  function _renderSentenceList() {
+    const items = listData.sentences.map((s, i) => {
+      const score = listData.scores.get(i);
+      const cls = score == null ? '' : score >= 80 ? ' st-great' : score >= 50 ? ' st-good' : ' st-poor';
+      const current = i === listCurrent;
+      return `<button type="button" class="st-list-item${current ? ' st-list-current' : ''}" data-jump="${i}"${
+        current ? ' aria-current="true"' : ''}>
+          <span class="st-list-num">${i + 1}</span>
+          <span class="st-list-text">${_escapeHtml(s.text)}</span>
+          <span class="st-list-score${cls}">${score == null ? '' : `${score}%`}</span>
+        </button>`;
+    }).join('');
+    return `<div class="st-list" aria-label="Sentences — click one to practise it">${items}</div>`;
+  }
+
+  function _scrollListToCurrent() {
+    const list = overlay && overlay.querySelector('.st-list');
+    const item = list && list.querySelector('.st-list-current');
+    if (!item) return;
+    // Scroll the list itself only; scrollIntoView could scroll the page.
+    list.scrollTop = item.offsetTop - list.offsetTop - (list.clientHeight - item.offsetHeight) / 2;
+  }
+
+  function _initListClicks() {
+    overlay.addEventListener('click', (e) => {
+      const toggle = e.target.closest('[data-action="toggle-list"]');
+      if (toggle && overlay.contains(toggle)) {
+        listOpen = !listOpen;
+        toggle.setAttribute('aria-expanded', String(listOpen));
+        const old = overlay.querySelector('.st-list');
+        if (old) old.remove();
+        if (listOpen && listData) {
+          overlay.querySelector('.st-header').insertAdjacentHTML('afterend', _renderSentenceList());
+          _scrollListToCurrent();
+        }
+        return;
+      }
+      const item = e.target.closest('[data-jump]');
+      if (item && overlay.contains(item) && listData) listData.onJump(Number(item.dataset.jump));
+    });
   }
 
   /** One line of shortcut hints: [[key, text], …]. */
@@ -533,7 +607,7 @@ const ShadowUI = (() => {
         </div>
         <div class="st-sentence">
           <div class="st-label">Original</div>
-          <div class="st-sentence-text">${_renderWordDiff(result.words)}</div>
+          <div class="st-sentence-text">${_renderWordDiff(result.words, ShadowPronounce.isSupported)}</div>
         </div>
         <div class="st-sentence">
           <div class="st-label-row">
@@ -627,6 +701,21 @@ const ShadowUI = (() => {
       cancelAuto();
       callbacks.onContinue();
     };
+    // Click (or Enter on) a word of the original to hear it.
+    const sayFrom = (el) => {
+      if (!el) return;
+      cancelAuto();
+      callbacks.onSayWord(el.dataset.say);
+    };
+    overlay.querySelectorAll('[data-say]').forEach((el) => {
+      el.onclick = () => sayFrom(el);
+      el.onkeydown = (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          sayFrom(el);
+        }
+      };
+    });
     if (canPlayback) {
       overlay.querySelector('[data-action="play-mine"]').onclick = () => {
         cancelAuto();
@@ -667,7 +756,8 @@ const ShadowUI = (() => {
       <div class="st-body">
         <div class="st-score">
           <div class="st-score-number st-score-great">${stats.averageScore}%</div>
-          <div class="st-score-label">Average Score — ${stats.totalSentences} sentences completed</div>
+          <div class="st-score-label">Average Score — ${stats.totalSentences}${
+            stats.ofSentences && stats.ofSentences !== stats.totalSentences ? ` of ${stats.ofSentences}` : ''} sentences completed</div>
         </div>
         <div class="st-buttons">
           <button class="st-btn st-btn-secondary" data-action="close-panel">Close</button>
@@ -697,6 +787,9 @@ const ShadowUI = (() => {
   }
 
   function _renderProgress(current, total) {
+    // During a session, progress is the share of sentences practised, so it
+    // stays right when the learner jumps around.
+    if (listData) current = listData.scores.size;
     const pct = total > 0 ? Math.round((current / total) * 100) : 0;
     return `
       <div class="st-progress">
@@ -708,9 +801,11 @@ const ShadowUI = (() => {
     `;
   }
 
-  function _renderWordDiff(words) {
+  function _renderWordDiff(words, clickable = false) {
     return words
-      .map((w) => `<span class="st-word-${w.status}">${_escapeHtml(w.word)}</span>`)
+      .map((w) => clickable
+        ? `<span class="st-word-${w.status} st-say" role="button" tabindex="0" data-say="${_escapeHtml(w.word)}" title="Hear “${_escapeHtml(w.word)}”">${_escapeHtml(w.word)}</span>`
+        : `<span class="st-word-${w.status}">${_escapeHtml(w.word)}</span>`)
       .join(' ');
   }
 
@@ -724,7 +819,8 @@ const ShadowUI = (() => {
   function _escapeHtml(text) {
     const div = document.createElement('div');
     div.textContent = text;
-    return div.innerHTML;
+    // innerHTML leaves quotes alone; escape them for attribute values.
+    return div.innerHTML.replace(/"/g, '&quot;');
   }
 
   return {
@@ -742,6 +838,8 @@ const ShadowUI = (() => {
     setPaused,
     renderListening,
     renderScore,
+    setSentenceList,
+    clearSentenceList,
     renderComplete,
   };
 })();

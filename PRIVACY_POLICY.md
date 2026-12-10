@@ -1,6 +1,6 @@
 # Privacy Policy — Shadow Talk
 
-**Last updated:** December 9, 2026
+**Last updated:** December 10, 2026
 
 ## Overview
 
@@ -25,9 +25,12 @@ The extension accesses the following data. Apart from online speech recognition 
 - **Hearing yourself:** while you speak, the extension records your attempt so you can play it back next to the speaker. Only your latest attempt is kept, in memory. It is deleted when you move to the next sentence or stop, and is never saved to disk or uploaded. The microphone is only on while you're speaking.
 
 ### Practice History
-- To let you resume a video and see your progress, the extension saves your practice history in your browser's extension storage (`chrome.storage.local`): the YouTube video ID and title, your best score for each sentence, where you stopped, and how many sentences you practised each day.
+- To let you resume a video and see your progress, the extension saves your practice history in your browser's extension storage (`chrome.storage.local`): the YouTube video ID and title, your best score for each sentence, where you stopped, how many sentences you practised each day, and a count of the words you missed most (up to 500 words).
 - It stays on your device and is never sent anywhere. Only the 100 most recent videos are kept.
 - You can delete it any time with **Clear history** in the extension's popup. Removing the extension also deletes it.
+
+### Hearing a Word
+- When you click a word to hear it, it is spoken by your browser's built-in text-to-speech (`speechSynthesis`). The extension picks a voice installed on your device when there is one. If the only voice for that language is an online one (such as Chrome's Google voices), your browser sends that single word to its speech service to say it. Nothing else is sent.
 
 ### Preferences
 - Your practice settings (language, playback speed, repeat count and pause length) are saved in your browser's extension storage (`chrome.storage.local`) so they're kept for next time.

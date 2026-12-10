@@ -631,3 +631,101 @@ html[dark] #shadow-talk-overlay {
   text-align: center;
   color: var(--st-text);
 }
+
+/* Click a word of the original to hear it (Day 8). */
+.st-say {
+  cursor: pointer;
+  border-radius: 4px;
+  outline: none;
+}
+
+.st-say:hover,
+.st-say:focus-visible {
+  background: var(--st-chip-hover);
+  box-shadow: 0 0 0 2px var(--st-chip-hover);
+}
+
+/* Sentence list (Day 9): the "3 / 82" count in the header opens it. */
+.st-list-toggle {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  height: 28px;
+  padding: 0 2px 0 8px;
+  border: none;
+  border-radius: 14px;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.st-list-toggle:hover {
+  background: var(--st-chip-hover);
+  color: var(--st-text);
+}
+
+.st-list-toggle .st-chevron {
+  fill: currentColor;
+  transition: transform 0.15s;
+}
+
+.st-list-toggle[aria-expanded="true"] .st-chevron {
+  transform: rotate(180deg);
+}
+
+.st-list {
+  flex-shrink: 0;
+  max-height: 180px;
+  overflow-y: auto;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--st-divider);
+}
+
+.st-list-item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 16px;
+  border: none;
+  background: none;
+  color: var(--st-text);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 18px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.st-list-item:hover {
+  background: var(--st-chip);
+}
+
+.st-list-current {
+  background: var(--st-chip-hover);
+  font-weight: 500;
+}
+
+.st-list-num {
+  flex-shrink: 0;
+  min-width: 20px;
+  color: var(--st-text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.st-list-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.st-list-score {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.st-list-score.st-great { color: var(--st-good); }
+.st-list-score.st-good { color: var(--st-close); }
+.st-list-score.st-poor { color: var(--st-bad); }

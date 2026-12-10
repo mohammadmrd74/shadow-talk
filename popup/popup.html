@@ -135,6 +135,42 @@
       list-style: none;
     }
 
+    .words {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .word {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 4px;
+      height: 28px;
+      padding: 0 10px;
+      border: none;
+      border-radius: 14px;
+      background: var(--chip);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      line-height: 28px;
+      cursor: pointer;
+    }
+
+    .word:hover {
+      background: var(--line);
+    }
+
+    .word:disabled {
+      cursor: default;
+    }
+
+    .word-count {
+      font-size: 11px;
+      color: var(--text-2);
+    }
+
     .recent li {
       padding: 8px 0;
       border-bottom: 1px solid var(--line);
@@ -202,12 +238,17 @@
       <div class="stat"><div class="stat-num" id="stat-sentences">0</div><div class="stat-label">sentences</div></div>
       <div class="stat"><div class="stat-num" id="stat-today">0</div><div class="stat-label">today</div></div>
     </div>
+    <div id="missed-section" hidden>
+      <div class="section-label" id="missed-label">Most-missed words</div>
+      <div class="words" id="missed-words"></div>
+    </div>
     <div class="section-label">Recent videos</div>
     <ul class="recent" id="recent"></ul>
     <button class="link-btn" id="clear-history" type="button">Clear history</button>
   </section>
   <a class="whats-new" id="whats-new" href="#">What's new</a>
   <script src="../content/history.js"></script>
+  <script src="../content/pronounce.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

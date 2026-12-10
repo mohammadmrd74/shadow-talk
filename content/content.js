@@ -117,6 +117,7 @@
     attempt = 1;
     attemptFor = -1;
     isActive = true;
+    ShadowUI.setSentenceList(sentences, results, jumpTo);
     if (originalRate === null) originalRate = ShadowPlayer.getPlaybackRate();
     playSentence(startIndex);
   }
@@ -136,6 +137,15 @@
     ShadowPlayer.seekTo(sentences[index].startTime);
     ShadowPlayer.play();
     followSentence(index);
+  }
+
+  /** Jump to a sentence picked from the panel's list and practise it. */
+  function jumpTo(index) {
+    if (!isActive || index < 0 || index >= sentences.length) return;
+    stopListening();
+    attemptFor = -1; // a fresh set of tries, even for the same sentence
+    ShadowHistory.setResume(video, sentences[index], index);
+    playSentence(index);
   }
 
   /**
@@ -277,6 +287,8 @@
     const best = Math.max(result.score, results.get(index) || 0);
     results.set(index, best);
     ShadowHistory.recordScore(video, sentence, result.score, firstInSession);
+    // Silence (no transcript) would mark every word missed; don't count it.
+    if (userTranscript && userTranscript.trim()) ShadowHistory.recordWords(language, result.words);
 
     ShadowUI.renderScore(result, sentence, index, sentences.length, {
       onStop: stopShadowing,
@@ -289,6 +301,7 @@
       onToggleAuto: (enabled) => { autoAdvance = enabled; },
       onPlayMine: () => playMine(),
       onCompare: () => compareWithOriginal(index),
+      onSayWord: (word) => sayWord(word),
     }, autoAdvance, {
       attempt,
       repeat: ShadowSettings.get('repeat'),
@@ -336,9 +349,17 @@
     ShadowRecorder.play();
   }
 
-  /** Stop any "You"/"Both" playback in progress. */
+  /** Say one word of the sentence aloud, in the session's language. */
+  function sayWord(word) {
+    if (phase !== 'score') return;
+    cancelPreview();
+    ShadowPronounce.say(word, language);
+  }
+
+  /** Stop any "You"/"Both" playback or spoken word in progress. */
   function cancelPreview() {
     previewToken++;
+    ShadowPronounce.stop();
     ShadowRecorder.stopPlayback();
     if (previewing) {
       previewing = false;
@@ -391,6 +412,7 @@
   function endSession() {
     isActive = false;
     phase = 'idle';
+    ShadowUI.clearSentenceList();
     cancelPreview();
     unbindVideoEvents();
     ShadowPlayer.stopWatching();
@@ -415,7 +437,7 @@
         : 0;
 
     ShadowUI.renderComplete(
-      { averageScore: avg, totalSentences: scores.length },
+      { averageScore: avg, totalSentences: scores.length, ofSentences: sentences.length },
       () => beginSession(0),
       () => {
         ShadowUI.hide();

@@ -13,12 +13,24 @@
  *     completed,      reached the end of the video
  *     updatedAt }     ms timestamp
  *   days: { 'YYYY-MM-DD': sentences practised that day }  (for streaks)
+ *   words: { ['lang|word']: {
+ *     word, lang,
+ *     count,          times missed or nearly missed, minus times said right
+ *                     since; the word is dropped when it reaches 0
+ *     updatedAt } }
  */
 
 const ShadowHistory = (() => {
   const STORAGE_KEY = 'history';
   const MAX_VIDEOS = 100;
   const MAX_DAYS = 400;
+  const MAX_WORDS = 500;
+
+  // Short function words that get missed all the time and aren't worth
+  // practising on their own (English only; other languages keep every word).
+  const EN_SKIP = new Set(('a an the and or but of to in on at for by with from as is am are was were be been ' +
+    'it its i you he she we they me him her us them my your his our their this that these those ' +
+    'do does did not no so if then than there here').split(' '));
 
   // Writes are read-modify-write; chain them so quick successive updates
   // (score, then resume point) don't overwrite each other.
@@ -30,11 +42,12 @@ const ShadowHistory = (() => {
       return {
         videos: (h && typeof h.videos === 'object' && h.videos) || {},
         days: (h && typeof h.days === 'object' && h.days) || {},
+        words: (h && typeof h.words === 'object' && h.words) || {},
       };
     } catch (err) {
       // Extension context invalidated (content script outlived an update).
       console.warn('[ShadowTalk] Could not read history:', err);
-      return { videos: {}, days: {} };
+      return { videos: {}, days: {}, words: {} };
     }
   }
 
@@ -62,6 +75,13 @@ const ShadowHistory = (() => {
     const days = Object.keys(h.days);
     if (days.length > MAX_DAYS) {
       days.sort().slice(0, days.length - MAX_DAYS).forEach((d) => delete h.days[d]);
+    }
+    const words = Object.keys(h.words);
+    if (words.length > MAX_WORDS) {
+      words.sort((a, b) => (h.words[a].count - h.words[b].count) ||
+        ((h.words[a].updatedAt || 0) - (h.words[b].updatedAt || 0)))
+        .slice(0, words.length - MAX_WORDS)
+        .forEach((k) => delete h.words[k]);
     }
   }
 
@@ -107,6 +127,38 @@ const ShadowHistory = (() => {
     });
   }
 
+  function worthTracking(word, lang) {
+    if (!word || word.length < 2 || /^\d+$/.test(word)) return false;
+    if ((lang || '').toLowerCase().startsWith('en') && EN_SKIP.has(word)) return false;
+    return true;
+  }
+
+  /**
+   * Count the words of a scored attempt: missed or close words go up by one,
+   * words already on the list that were said right go down by one.
+   * `words`: ShadowScoring's result.words, [{ word, status }].
+   */
+  function recordWords(lang, words) {
+    if (!words || !words.length) return Promise.resolve();
+    return update((h) => {
+      const now = Date.now();
+      const seen = new Set();
+      for (const { word, status } of words) {
+        if (!worthTracking(word, lang) || seen.has(word)) continue;
+        seen.add(word);
+        const key = `${lang || ''}|${word}`;
+        const entry = h.words[key];
+        if (status === 'missed' || status === 'close') {
+          h.words[key] = { word, lang: lang || null, count: (entry ? entry.count : 0) + 1, updatedAt: now };
+        } else if (entry) {
+          entry.count -= 1;
+          entry.updatedAt = now;
+          if (entry.count <= 0) delete h.words[key];
+        }
+      }
+    });
+  }
+
   /** Where to pick up next time: the sentence at `index`, or done if null. */
   function setResume(video, sentence, index) {
     if (!video.id) return Promise.resolve();
@@ -136,7 +188,7 @@ const ShadowHistory = (() => {
   }
 
   /** Everything the popup shows. */
-  async function summary(recentCount = 5) {
+  async function summary(recentCount = 5, wordCount = 12) {
     await queue;
     const h = await read();
     const videos = Object.values(h.videos);
@@ -146,6 +198,10 @@ const ShadowHistory = (() => {
       average: allScores.length ? Math.round(allScores.reduce((a, b) => a + b, 0) / allScores.length) : null,
       today: h.days[dayKey()] || 0,
       days: h.days,
+      missedWords: Object.values(h.words)
+        .sort((a, b) => (b.count - a.count) || ((b.updatedAt || 0) - (a.updatedAt || 0)))
+        .slice(0, wordCount)
+        .map(({ word, lang, count }) => ({ word, lang, count })),
       recent: videos
         .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
         .slice(0, recentCount)
@@ -166,8 +222,9 @@ const ShadowHistory = (() => {
     return update((h) => {
       h.videos = {};
       h.days = {};
+      h.words = {};
     });
   }
 
-  return { recordScore, setResume, getVideo, summary, clear, averageOf, dayKey };
+  return { recordScore, recordWords, setResume, getVideo, summary, clear, averageOf, dayKey };
 })();

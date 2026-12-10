@@ -15,6 +15,31 @@
 const SHADOW_CHANGELOG = {
   releases: [
     {
+      version: '1.3.0',
+      title: 'Work on the words that trip you up',
+      items: [
+        {
+          title: 'Jump to any sentence',
+          text: 'Click the sentence count at the top of the panel to see every sentence with its score. ' +
+            'Click one to practise it.',
+        },
+        {
+          title: 'Your most-missed words',
+          text: 'Shadow Talk counts the words you miss and shows the ones you miss most in the popup. ' +
+            'Say a word right later and it moves down the list.',
+        },
+        {
+          title: 'Click a word to hear it',
+          text: 'On the score screen, click any word of the sentence to hear it on its own, in the video\u2019s language. ' +
+            'Words in the most-missed list can be clicked too.',
+        },
+        {
+          title: 'No more repeating \u201c(Laughter)\u201d',
+          text: 'Sound cues in captions, like (Laughter), (Applause) and [Music], are left out of the sentences you practise.',
+        },
+      ],
+    },
+    {
       version: '1.2.0',
       title: 'Hear yourself next to the speaker',
       items: [
@@ -94,9 +119,9 @@ const SHADOW_CHANGELOG = {
 
   // Shown under "Coming next". Keep it honest: only things on the roadmap.
   upcoming: [
-    'Your most-missed words',
-    'Click a word to hear it',
     'Daily goal and streak',
+    'Dictation mode: type what you hear',
+    'Bookmark sentences and export them',
   ],
 };
 

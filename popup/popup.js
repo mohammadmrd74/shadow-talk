@@ -22,6 +22,8 @@ async function renderHistory() {
   document.getElementById('stat-sentences').textContent = String(s.sentences);
   document.getElementById('stat-today').textContent = String(s.today);
 
+  renderMissedWords(s.missedWords);
+
   const list = document.getElementById('recent');
   list.replaceChildren();
   const clearBtn = document.getElementById('clear-history');
@@ -55,6 +57,32 @@ async function renderHistory() {
 
     li.append(a, meta);
     list.append(li);
+  }
+}
+
+/** Words missed most often; click one to hear it in its language. */
+function renderMissedWords(words) {
+  const section = document.getElementById('missed-section');
+  const box = document.getElementById('missed-words');
+  box.replaceChildren();
+  section.hidden = !words.length;
+  if (ShadowPronounce.isSupported) {
+    document.getElementById('missed-label').textContent = 'Most-missed words · click to hear';
+  }
+  for (const w of words) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'word';
+    btn.title = `Missed ${w.count}×${ShadowPronounce.isSupported ? ' · click to hear it' : ''}`;
+    btn.disabled = !ShadowPronounce.isSupported;
+    const text = document.createElement('span');
+    text.textContent = w.word;
+    const count = document.createElement('span');
+    count.className = 'word-count';
+    count.textContent = `${w.count}×`;
+    btn.append(text, count);
+    btn.addEventListener('click', () => ShadowPronounce.say(w.word, w.lang));
+    box.append(btn);
   }
 }
 
@@ -119,6 +147,7 @@ chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
 const ISOLATED_SCRIPTS = [
   'content/settings.js',
   'content/history.js',
+  'content/pronounce.js',
   'content/transcript.js',
   'content/player.js',
   'content/speech.js',

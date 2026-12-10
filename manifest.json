@@ -20,6 +20,7 @@
       "js": [
         "content/settings.js",
         "content/history.js",
+        "content/pronounce.js",
         "content/transcript.js",
         "content/player.js",
         "content/speech.js",
