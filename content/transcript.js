@@ -156,13 +156,25 @@ const ShadowTranscript = (() => {
    * interpolated across its segment's span) and then break on sentence-ending
    * punctuation wherever it occurs — mid-segment included.
    */
+  /**
+   * Remove sound cues nobody should repeat: "[Music]", "[Applause]",
+   * "(Laughter)", "(Applause)", "♪". Bracketed text always goes; parentheses
+   * only when short (≤ 3 words), so a real spoken aside survives.
+   */
+  function stripCues(text) {
+    return text
+      .replace(/\[[^\]]*\]/g, ' ')
+      .replace(/\(\s*([^()]*?)\s*\)/g, (m, inner) => (inner.split(/\s+/).filter(Boolean).length <= 3 ? ' ' : m))
+      .replace(/[♪♫]+/g, ' ');
+  }
+
   function mergeIntoSentences(segments) {
     if (segments.length === 0) return [];
 
     // 1) Flatten segments into a stream of timed words.
     const words = [];
     for (const seg of segments) {
-      const segWords = seg.text.trim().split(/\s+/).filter(Boolean);
+      const segWords = stripCues(seg.text).trim().split(/\s+/).filter(Boolean);
       if (segWords.length === 0) continue;
       const span = Math.max(0, seg.duration || 0);
       for (let j = 0; j < segWords.length; j++) {
@@ -220,5 +232,5 @@ const ShadowTranscript = (() => {
     return sentences;
   }
 
-  return { getTranscript, mergeIntoSentences };
+  return { getTranscript, mergeIntoSentences, stripCues };
 })();
