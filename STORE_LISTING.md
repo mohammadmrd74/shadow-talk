@@ -76,7 +76,15 @@ TIPS FOR BEST RESULTS
 OPEN SOURCE
 Shadow Talk is 100% free and open source. No subscriptions, no premium tiers, no ads.
 
+Website: https://mohammadmrd74.github.io/shadow-talk/
+Source code: https://github.com/mohammadmrd74/shadow-talk
+
 ---
+
+## Links (dashboard fields, not the description)
+- Homepage URL: https://mohammadmrd74.github.io/shadow-talk/
+- Support URL: https://github.com/mohammadmrd74/shadow-talk/issues
+- Privacy policy URL (Privacy practices tab): https://mohammadmrd74.github.io/shadow-talk/privacy.html
 
 ## Category
 Education
