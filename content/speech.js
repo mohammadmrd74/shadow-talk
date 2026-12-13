@@ -256,13 +256,68 @@ const ShadowSpeech = (() => {
       pt: 'pt-BR', ja: 'ja-JP', ko: 'ko-KR', zh: 'zh-CN',
       'zh-Hans': 'zh-CN', 'zh-Hant': 'zh-TW', ru: 'ru-RU',
       ar: 'ar-SA', hi: 'hi-IN', tr: 'tr-TR', pl: 'pl-PL',
-      nl: 'nl-NL', sv: 'sv-SE',
+      nl: 'nl-NL', sv: 'sv-SE', fa: 'fa-IR', uk: 'uk-UA',
+      he: 'he-IL', iw: 'he-IL', el: 'el-GR', th: 'th-TH',
+      vi: 'vi-VN', id: 'id-ID', ur: 'ur-PK', bn: 'bn-IN',
     };
+    if (!ytLangCode) return null;
+    // Codes with a region (ar-EG, es-419) are already what recognition takes.
     return map[ytLangCode] || ytLangCode;
+  }
+
+  // The writing system of a language (base code), when it isn't Latin.
+  const SCRIPT_OF = {
+    ar: 'Arabic', fa: 'Arabic', ur: 'Arabic', ru: 'Cyrillic', uk: 'Cyrillic', bg: 'Cyrillic', sr: 'Cyrillic',
+    hi: 'Devanagari', mr: 'Devanagari', ne: 'Devanagari', ko: 'Hangul', ja: 'Japanese', zh: 'Han',
+    he: 'Hebrew', iw: 'Hebrew', el: 'Greek', th: 'Thai', bn: 'Bengali',
+  };
+  const SCRIPTS = ['Arabic', 'Cyrillic', 'Devanagari', 'Hangul', 'Hiragana', 'Katakana', 'Han', 'Hebrew', 'Greek', 'Thai', 'Bengali', 'Latin']
+    .map((name) => [name, new RegExp(`\\p{Script=${name}}`, 'u')]);
+
+  /** The main writing system of `text`, or null if it has too few letters. */
+  function scriptOf(text) {
+    const counts = {};
+    let letters = 0;
+    for (const ch of String(text)) {
+      for (const [name, re] of SCRIPTS) {
+        if (re.test(ch)) {
+          counts[name] = (counts[name] || 0) + 1;
+          letters++;
+          break;
+        }
+      }
+    }
+    if (letters < 10) return null;
+    // Japanese mixes kana with Chinese characters; any kana means Japanese.
+    if ((counts.Hiragana || 0) + (counts.Katakana || 0) >= letters * 0.1) return 'Japanese';
+    return Object.keys(counts).reduce((a, b) => (counts[a] >= counts[b] ? a : b));
+  }
+
+  /**
+   * The language to listen for: `lang`, unless the captions are written in
+   * another script (an Arabic video with English picked would be heard as
+   * English, and nothing would match). Then `hint` (the captions' language)
+   * if it fits, or the main language of that script.
+   */
+  function languageForText(lang, text, hint = null) {
+    const script = scriptOf(text);
+    const fits = (code) => !!code && (SCRIPT_OF[code.split('-')[0].toLowerCase()] || 'Latin') === script;
+    if (!script || fits(lang)) return lang;
+    if (fits(hint)) return hint;
+    const s = String(text);
+    const guess = {
+      // Urdu and Persian have letters Arabic doesn't (Persian writes ی ک
+      // where Arabic writes ي ك).
+      Arabic: /[ٹڈڑںے]/.test(s) ? 'ur-PK' : /[پچژگیک]/.test(s) ? 'fa-IR' : 'ar-SA',
+      Cyrillic: /[іїєґ]/i.test(s) ? 'uk-UA' : 'ru-RU',
+      Devanagari: 'hi-IN', Hangul: 'ko-KR', Japanese: 'ja-JP', Han: 'zh-CN',
+      Hebrew: 'he-IL', Greek: 'el-GR', Thai: 'th-TH', Bengali: 'bn-IN',
+    }[script];
+    return guess || lang;
   }
 
   return {
     isSupported, prepare, getMode, onModeChange,
-    listen, stop, abort, getIsListening, mapLanguage,
+    listen, stop, abort, getIsListening, mapLanguage, languageForText,
   };
 })();

@@ -41,6 +41,19 @@ const ShadowTranscript = (() => {
   }
 
   /**
+   * The language of the current video's captions (a YouTube code such as
+   * 'ar' or 'en-GB'), or null if it can't be told within `timeoutMs`.
+   */
+  async function getCaptionLanguage(timeoutMs = 1000) {
+    const timeout = new Promise((resolve) => setTimeout(() => resolve(null), timeoutMs));
+    try {
+      return await Promise.race([bridgeRequest('getCaptionLanguage'), timeout]);
+    } catch {
+      return null;
+    }
+  }
+
+  /**
    * Main entry: get transcript for the current video.
    */
   async function getTranscript(preferredLang) {
@@ -185,7 +198,9 @@ const ShadowTranscript = (() => {
     }
     if (words.length === 0) return [];
 
-    const sentenceEnder = /[.!?]["')\]]?$/;
+    // Also the question mark of Arabic and Persian (؟), the Urdu full stop (۔),
+    // the Hindi danda (।) and the Chinese/Japanese 。！？.
+    const sentenceEnder = /[.!?؟۔।。！？]["')\]»”’」』]?$/u;
     const GAP_THRESHOLD = 0.8;
     const MAX_WORDS = 15;      // chunk size for unpunctuated transcripts
     const HARD_CAP = 40;       // safety cap so a missed period can't run away
@@ -262,5 +277,5 @@ const ShadowTranscript = (() => {
     return list;
   }
 
-  return { getTranscript, mergeIntoSentences, stripCues, applyEdits };
+  return { getTranscript, getCaptionLanguage, mergeIntoSentences, stripCues, applyEdits };
 })();

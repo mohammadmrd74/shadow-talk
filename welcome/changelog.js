@@ -16,8 +16,14 @@ const SHADOW_CHANGELOG = {
   releases: [
     {
       version: '1.4.0',
-      title: 'Daily goals, dictation and saved sentences',
+      title: 'Every language scores now, plus daily goals and dictation',
       items: [
+        {
+          title: 'Fixed: Arabic and other languages weren\u2019t scored',
+          text: 'Speech in Arabic, Persian, Russian, Hindi, Chinese and other non-Latin languages was heard but scored 0%. ' +
+            'It\u2019s scored properly now, the panel picks the video\u2019s language for you, and Arabic counts the same ' +
+            'word with or without vowel marks.',
+        },
         {
           title: 'Daily goal and streak',
           text: 'Pick a goal of 10 to 50 sentences a day in the Shadow Talk popup. ' +

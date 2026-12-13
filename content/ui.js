@@ -180,7 +180,7 @@ const ShadowUI = (() => {
       return `<button type="button" class="st-list-item${current ? ' st-list-current' : ''}" data-jump="${i}"${
         current ? ' aria-current="true"' : ''}>
           <span class="st-list-num">${i + 1}</span>
-          <span class="st-list-text">${listData.hideUndone && score == null ? '<span class="st-hidden-text">•••</span>' : _escapeHtml(s.text)}</span>
+          <span class="st-list-text" dir="auto">${listData.hideUndone && score == null ? '<span class="st-hidden-text">•••</span>' : _escapeHtml(s.text)}</span>
           <span class="st-list-score${cls}">${score == null ? '' : `${score}%`}</span>
         </button>`;
     }).join('');
@@ -400,7 +400,11 @@ const ShadowUI = (() => {
    * `resume`: { index, total, average } when this video was left unfinished,
    * to offer "Resume" next to "Start over".
    */
-  function renderStart(onStart, resume = null) {
+  /**
+   * `videoLang`: the recognition language of the video's captions (e.g.
+   * 'ar-SA'), preselected unless the saved language is a variant of it.
+   */
+  function renderStart(onStart, resume = null, videoLang = null) {
     show();
     const resumeCard = resume ? `
           <div class="st-sentence st-resume">
@@ -486,6 +490,22 @@ const ShadowUI = (() => {
     const select = overlay.querySelector('#st-lang-select');
     const savedLang = ShadowSettings.get('lang');
     if (savedLang && select.querySelector(`option[value="${savedLang}"]`)) select.value = savedLang;
+    const base = (code) => (code || '').split('-')[0].toLowerCase();
+    if (videoLang && base(videoLang) !== base(select.value)) {
+      // You practise the language the video speaks: pick it (adding it to
+      // the list if it isn't there).
+      let option = [...select.options].find((o) => o.value === videoLang)
+        || [...select.options].find((o) => base(o.value) === base(videoLang));
+      if (!option) {
+        let label = videoLang;
+        try {
+          label = new Intl.DisplayNames(['en'], { type: 'language' }).of(videoLang) || videoLang;
+        } catch { /* unknown code: show it as is */ }
+        option = new Option(label, videoLang);
+        select.add(option);
+      }
+      select.value = option.value;
+    }
 
     overlay.querySelector('[data-action="start"]').onclick = () => {
       ShadowSettings.set('lang', select.value);
@@ -562,7 +582,7 @@ const ShadowUI = (() => {
         </div>
         <div class="st-sentence">
           <div class="st-label">Upcoming</div>
-          <div class="st-sentence-text">${hideText
+          <div dir="auto" class="st-sentence-text">${hideText
             ? '<span class="st-hidden-text">Listen carefully, then type what you hear.</span>'
             : _escapeHtml(sentence.text)}</div>
         </div>
@@ -595,7 +615,7 @@ const ShadowUI = (() => {
         ${_renderProgress(sentenceIndex, totalSentences)}
         <div class="st-sentence">
           <div class="st-label">Repeat this sentence${tryText}</div>
-          <div class="st-sentence-text">${_escapeHtml(sentence.text)}</div>
+          <div dir="auto" class="st-sentence-text">${_escapeHtml(sentence.text)}</div>
         </div>
         <div class="st-mic">
           <span class="st-mic-icon">${MIC_ICON}</span>
@@ -604,7 +624,7 @@ const ShadowUI = (() => {
         ${_renderSpeechNotice()}
         <div class="st-sentence">
           <div class="st-label">You're saying</div>
-          <div class="st-sentence-text st-live-text">…</div>
+          <div dir="auto" class="st-sentence-text st-live-text">…</div>
         </div>
       </div>
       <div class="st-footer">
@@ -637,7 +657,7 @@ const ShadowUI = (() => {
         ${_renderProgress(sentenceIndex, totalSentences)}
         <div class="st-sentence">
           <label class="st-label" for="st-type-input">Type what you heard${tryText}</label>
-          <input id="st-type-input" class="st-type-input" type="text" autocomplete="off" spellcheck="false"
+          <input id="st-type-input" class="st-type-input" dir="auto" type="text" autocomplete="off" spellcheck="false"
             placeholder="Type the sentence…" value="${_escapeHtml(draft)}">
         </div>
       </div>
@@ -726,9 +746,9 @@ const ShadowUI = (() => {
                 : ''}
             </span>
           </div>
-          <div class="st-sentence-text st-diff">${_renderWordDiff(result.words, ShadowPronounce.isSupported)}</div>
+          <div dir="auto" class="st-sentence-text st-diff">${_renderWordDiff(result.words, ShadowPronounce.isSupported)}</div>
           <div class="st-split-pick" hidden>
-            <div class="st-sentence-text">${sentence.text.split(/\s+/).filter(Boolean).map((w, i) => i === 0
+            <div dir="auto" class="st-sentence-text">${sentence.text.split(/\s+/).filter(Boolean).map((w, i) => i === 0
               ? `<span class="st-split-word">${_escapeHtml(w)}</span>`
               : `<button type="button" class="st-split-word" data-split="${i}">${_escapeHtml(w)}</button>`).join(' ')}</div>
             <div class="st-split-hint">Click the word that starts the new sentence.
@@ -744,7 +764,7 @@ const ShadowUI = (() => {
                 <button type="button" class="st-mini-btn" data-action="compare" title="Original, then you (B)">${PLAY_ICON}Both</button>
               </span>` : ''}
           </div>
-          <div class="st-sentence-text">${_renderUserWords(result.userWords)}</div>
+          <div dir="auto" class="st-sentence-text">${_renderUserWords(result.userWords)}</div>
         </div>
       </div>
       <div class="st-footer">

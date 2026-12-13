@@ -12,6 +12,8 @@
       let result;
       if (action === 'getTranscript') {
         result = await _getTranscript();
+      } else if (action === 'getCaptionLanguage') {
+        result = _captionLanguage();
       } else {
         throw new Error('Unknown action: ' + action);
       }
@@ -36,7 +38,7 @@
     let segments = _scrapeTranscriptPanel();
     if (segments.length > 0) {
       console.log('[ShadowTalk Bridge] Transcript panel already open, got', segments.length, 'segments');
-      return { segments, language: 'en', trackName: 'Transcript', allTracks: [] };
+      return { segments, language: _captionLanguage(), trackName: 'Transcript', allTracks: [] };
     }
 
     // Step 2: Open the transcript panel
@@ -56,7 +58,31 @@
     // Step 4: Close the transcript panel (optional — keep it clean)
     _closeTranscriptPanel();
 
-    return { segments, language: 'en', trackName: 'Transcript', allTracks: [] };
+    return { segments, language: _captionLanguage(), trackName: 'Transcript', allTracks: [] };
+  }
+
+  /**
+   * The language spoken in the current video, from YouTube's player data:
+   * the auto-generated caption track if there is one (it's in the spoken
+   * language), else the track YouTube shows by default. null if unknown.
+   */
+  function _captionLanguage() {
+    try {
+      const player = document.getElementById('movie_player');
+      const response = player && player.getPlayerResponse && player.getPlayerResponse();
+      const videoId = new URLSearchParams(location.search).get('v');
+      if (!response || (response.videoDetails && response.videoDetails.videoId !== videoId)) return null;
+      const list = response.captions && response.captions.playerCaptionsTracklistRenderer;
+      const tracks = (list && list.captionTracks) || [];
+      if (!tracks.length) return null;
+      const asr = tracks.find((t) => t.kind === 'asr');
+      const audio = list.audioTracks && list.audioTracks[list.defaultAudioTrackIndex || 0];
+      const fallback = audio && tracks[audio.defaultCaptionTrackIndex];
+      const track = asr || fallback || tracks[0];
+      return track.languageCode || null;
+    } catch {
+      return null;
+    }
   }
 
   /**

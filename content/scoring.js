@@ -64,25 +64,66 @@ const ShadowScoring = (() => {
   };
 
   /**
-   * Normalize text for comparison:
+   * Normalize text for display and comparison, in any script:
    * - lowercase
-   * - remove punctuation
+   * - remove punctuation (letters, marks and digits of every script are kept;
+   *   `\w` would keep only a–z and delete Arabic, Cyrillic, accents…)
+   * - remove the Arabic tatweel (a stretching stroke, not a letter)
    * - collapse whitespace
    */
   function normalize(text) {
-    return text
+    return String(text)
+      .normalize('NFC')
       .toLowerCase()
-      .replace(/[^\w\s']/g, '') // keep apostrophes for contractions
+      .replace(/[\u2018\u2019\u02BC]/g, "'") // curly apostrophes, for contractions
+      .replace(/\u0640/g, '')
+      .replace(/[^\p{L}\p{M}\p{N}\s']/gu, ' ')
+      .replace(/(^|\s)'+|'+(?=\s|$)/g, '$1') // quotes, not apostrophes inside words
       .replace(/\s+/g, ' ')
       .trim();
   }
 
+  // Scripts written without spaces between words.
+  const NO_SPACE_SCRIPT = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
+  let segmenter = null;
+
   /**
-   * Tokenize text into words.
+   * Tokenize text into words. Chinese, Japanese, Thai… have no spaces, so
+   * those runs are split into words with the browser's word segmenter.
    */
   function tokenize(text) {
     const normalized = normalize(text);
-    return normalized ? normalized.split(' ') : [];
+    if (!normalized) return [];
+    const words = [];
+    for (const token of normalized.split(' ')) {
+      if (!NO_SPACE_SCRIPT.test(token) || typeof Intl === 'undefined' || !Intl.Segmenter) {
+        words.push(token);
+        continue;
+      }
+      segmenter = segmenter || new Intl.Segmenter(undefined, { granularity: 'word' });
+      for (const s of segmenter.segment(token)) {
+        if (s.isWordLike) words.push(s.segment);
+      }
+    }
+    return words;
+  }
+
+  /**
+   * The form two words are compared in. Speech recognition and captions often
+   * spell the same Arabic/Persian word differently: with or without vowel
+   * marks, أ إ آ ٱ or ا, ى or ي, ة or ه, Persian ی ک or Arabic ي ك, Arabic-Indic
+   * or Western digits. Those count as the same word. The word shown to the
+   * learner keeps its original spelling.
+   */
+  function fold(word) {
+    return word
+      .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '')
+      .replace(/[\u0622\u0623\u0625\u0671]/g, '\u0627')
+      .replace(/[\u0649\u06CC]/g, '\u064A')
+      .replace(/\u06A9/g, '\u0643')
+      .replace(/\u0629/g, '\u0647')
+      .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+      .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06F0));
   }
 
   /**
@@ -132,6 +173,11 @@ const ShadowScoring = (() => {
    */
   function isCloseMatch(word1, word2) {
     if (word1 === word2) return true;
+    // Any two one-letter words (or Chinese characters) are one edit apart.
+    if (Math.max(word1.length, word2.length) <= 1) return false;
+    // In Chinese/Japanese a word is 1–2 characters: one wrong one is another
+    // word (今天 today, 明天 tomorrow).
+    if (Math.max(word1.length, word2.length) <= 2 && NO_SPACE_SCRIPT.test(word1 + word2)) return false;
 
     const dist = levenshtein(word1, word2);
     const maxLen = Math.max(word1.length, word2.length);
@@ -204,15 +250,18 @@ const ShadowScoring = (() => {
     origWords = expandContractions(origWords);
     userWords = expandContractions(userWords);
 
-    const { matchedOriginal, matchedSpoken, lcsLength } = wordLCS(origWords, userWords);
+    // Compare the folded forms; show the words as written.
+    const origKeys = origWords.map(fold);
+    const userKeys = userWords.map(fold);
+    const { matchedOriginal, matchedSpoken, lcsLength } = wordLCS(origKeys, userKeys);
 
     // Build result for original words
     const resultWords = origWords.map((word, idx) => {
       if (matchedOriginal.has(idx)) {
         // Check if it's exact or close
         // Find the corresponding spoken word
-        const isExact = userWords.some(
-          (uw, ui) => matchedSpoken.has(ui) && uw === word
+        const isExact = userKeys.some(
+          (uk, ui) => matchedSpoken.has(ui) && uk === origKeys[idx]
         );
         return { word, status: isExact ? 'correct' : 'close' };
       }
@@ -240,5 +289,5 @@ const ShadowScoring = (() => {
     };
   }
 
-  return { score, normalize, tokenize, levenshtein, isCloseMatch };
+  return { score, normalize, tokenize, fold, levenshtein, isCloseMatch };
 })();

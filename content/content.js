@@ -61,8 +61,9 @@
       : null;
     // A session may have started, or YouTube navigated away and the panel was
     // removed, while history was loading.
+    const videoLang = ShadowSpeech.mapLanguage(await ShadowTranscript.getCaptionLanguage());
     if (isActive || !document.getElementById('shadow-talk-overlay')) return;
-    ShadowUI.renderStart(startShadowing, resume);
+    ShadowUI.renderStart(startShadowing, resume, videoLang);
   }
 
   function currentVideoId() {
@@ -101,9 +102,18 @@
       const result = await ShadowTranscript.getTranscript();
       // The learner's own fixes to how this video's captions are split.
       sentences = ShadowTranscript.applyEdits(result.sentences, await ShadowHistory.getEdits(currentVideoId()));
-      // Use user-selected language for speech recognition, fall back to transcript language
-      language = selectedLang || ShadowSpeech.mapLanguage(result.language);
-      if (!typing) ShadowUI.setSpeechMode(await (speechReady || ShadowSpeech.prepare(language)));
+      // Use user-selected language for speech recognition, fall back to transcript language.
+      // If the captions are in another script than that (Arabic captions,
+      // English picked), listen for the captions' language instead.
+      const captionLang = ShadowSpeech.mapLanguage(result.language);
+      const sample = sentences.slice(0, 30).map((s) => s.text).join(' ');
+      language = ShadowSpeech.languageForText(selectedLang || captionLang, sample, captionLang) || 'en-US';
+      if (language !== selectedLang) {
+        console.log('[ShadowTalk] The captions are not in', selectedLang, '- listening for', language);
+      }
+      if (!typing) {
+        ShadowUI.setSpeechMode(await (speechReady && language === selectedLang ? speechReady : ShadowSpeech.prepare(language)));
+      }
 
       video = { id: currentVideoId(), title: currentVideoTitle(), lang: language, total: sentences.length };
       let startIndex = 0;
