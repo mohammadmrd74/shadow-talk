@@ -109,9 +109,15 @@ function renderSaved(list) {
   }
 }
 
-/** One CSV field: quoted, with quotes doubled. */
+/**
+ * One CSV field: quoted, with quotes doubled. A field starting with = + - @
+ * (or a tab/CR) would run as a formula if the file is opened in a spreadsheet;
+ * fields are HTML (#html:true), so that first character becomes its character
+ * reference, which Anki shows unchanged.
+ */
 function csvField(value) {
-  return `"${String(value).replace(/"/g, '""')}"`;
+  const safe = String(value).replace(/^[=+\-@\t\r]/, (c) => `&#${c.charCodeAt(0)};`);
+  return `"${safe.replace(/"/g, '""')}"`;
 }
 
 function escapeHtml(text) {
