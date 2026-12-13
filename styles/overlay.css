@@ -729,3 +729,133 @@ html[dark] #shadow-talk-overlay {
 .st-list-score.st-great { color: var(--st-good); }
 .st-list-score.st-good { color: var(--st-close); }
 .st-list-score.st-poor { color: var(--st-bad); }
+
+/* Daily goal and streak on the summary (Day 10). */
+.st-goal {
+  margin: 4px 0 16px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--st-chip);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.st-goal-row {
+  margin-bottom: 8px;
+}
+
+.st-goal .st-progress-fill.st-goal-done {
+  background: var(--st-good);
+}
+
+.st-goal-streak {
+  margin-top: 8px;
+  color: var(--st-text-2);
+}
+
+/* Dictation (Day 11) */
+.st-type-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 40px;
+  margin-top: 4px;
+  padding: 0 12px;
+  border: 1px solid var(--st-divider);
+  border-radius: 8px;
+  background: var(--st-bg);
+  color: var(--st-text);
+  font-family: inherit;
+  font-size: 15px;
+  outline: none;
+}
+
+.st-type-input:focus {
+  border-color: var(--st-blue);
+}
+
+.st-hidden-text {
+  color: var(--st-text-2);
+  font-style: italic;
+}
+
+/* Fix sentence splits (Day 12) */
+.st-split-word {
+  padding: 0 2px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+button.st-split-word {
+  cursor: pointer;
+  box-shadow: inset 2px 0 0 transparent;
+}
+
+button.st-split-word:hover {
+  background: var(--st-chip-hover);
+  box-shadow: inset 2px 0 0 var(--st-blue);
+}
+
+.st-split-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--st-text-2);
+}
+
+/* Save sentence (Day 13) */
+.st-star {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--st-text);
+  fill: currentColor;
+  cursor: pointer;
+}
+
+.st-star:hover {
+  background: var(--st-chip-hover);
+}
+
+.st-star[aria-pressed="true"] {
+  color: #f2a600;
+}
+
+.st-header .st-star + .st-close-btn {
+  margin-left: 0;
+}
+
+/* Appearance (Day 14): opacity set inline from the settings; the panel turns
+   solid while it's being used. */
+#shadow-talk-overlay {
+  transition: opacity 0.15s;
+}
+
+#shadow-talk-overlay:hover,
+#shadow-talk-overlay:focus-within {
+  opacity: 1 !important;
+}
+
+.st-more {
+  margin: 4px 0 12px;
+}
+
+.st-more summary {
+  margin-bottom: 8px;
+  color: var(--st-text-2);
+  font-size: 12px;
+  cursor: pointer;
+  user-select: none;
+}

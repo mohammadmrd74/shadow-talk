@@ -18,6 +18,10 @@ const ShadowUI = (() => {
   let settingListener = null;
   let shortcutsBound = false;
 
+  const STAR_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M22 9.24l-7.19-.62L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.63-7.03L22 9.24zM12 15.4l-3.76 2.27 1-4.28-3.32-2.88 4.38-.38L12 6.1l1.71 4.04 4.38.38-3.32 2.88 1 4.28L12 15.4z"/></svg>';
+  const STAR_FILLED_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>';
+  // Saved sentences (Day 13): { isSaved(index), onToggle(index) → Promise<bool> }.
+  let bookmarks = null;
   const CHEVRON_ICON = '<svg class="st-chevron" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m7 10 5 5 5-5z"/></svg>';
 
   // The session's sentence list (Day 9): { sentences, scores: Map(index → best),
@@ -76,7 +80,19 @@ const ShadowUI = (() => {
         btn.setAttribute('aria-checked', String(btn.dataset.value === String(value)));
       });
     }
+    if (key === 'textSize' || key === 'opacity') applyAppearance();
     if (settingListener) settingListener(key, value);
+  }
+
+  /** Text size (a zoom of the whole panel) and opacity, from the settings. */
+  function applyAppearance() {
+    if (!overlay) return;
+    const zoom = ShadowSettings.TEXT_SIZES[ShadowSettings.get('textSize')] || 1;
+    const opacity = ShadowSettings.get('opacity') || 1;
+    overlay.style.zoom = zoom === 1 ? '' : String(zoom);
+    overlay.style.opacity = opacity === 1 ? '' : String(opacity);
+    // Keep a dragged panel where it was on screen.
+    _applySavedPos();
   }
 
   function _initSettingClicks() {
@@ -85,7 +101,7 @@ const ShadowUI = (() => {
       if (!btn || !overlay.contains(btn)) return;
       const key = btn.dataset.setting;
       const raw = btn.dataset.value;
-      changeSetting(key, key === 'rate' || key === 'repeat' ? Number(raw) : raw);
+      changeSetting(key, ['rate', 'repeat', 'opacity'].includes(key) ? Number(raw) : raw);
     });
   }
 
@@ -130,19 +146,30 @@ const ShadowUI = (() => {
         <span class="st-header-title">Shadow Talk</span>
         ${info}
         ${_renderSegmented('rate', _rateOptions(), 'Playback speed', true)}
+        ${bookmarks ? _renderStar(bookmarks.isSaved(sentenceIndex)) : ''}
         <button class="st-close-btn" data-action="stop" aria-label="Stop (Esc)" title="Stop (Esc)">${CLOSE_ICON}</button>
       </div>${listData && listOpen ? _renderSentenceList() : ''}`;
+  }
+
+  function _renderStar(saved) {
+    return `<button type="button" class="st-star" data-action="bookmark" aria-pressed="${saved}"
+      title="${saved ? 'Saved — click to remove' : 'Save this sentence'}">${saved ? STAR_FILLED_ICON : STAR_ICON}</button>`;
+  }
+
+  function setBookmarks(handlers) {
+    bookmarks = handlers;
   }
 
   // ---- Sentence list ----
 
   /** Give the panel the session's sentences and scores, so it can list them. */
-  function setSentenceList(sentences, scores, onJump) {
-    listData = { sentences, scores, onJump };
+  function setSentenceList(sentences, scores, onJump, hideUndone = false) {
+    listData = { sentences, scores, onJump, hideUndone };
   }
 
   function clearSentenceList() {
     listData = null;
+    bookmarks = null;
   }
 
   function _renderSentenceList() {
@@ -153,7 +180,7 @@ const ShadowUI = (() => {
       return `<button type="button" class="st-list-item${current ? ' st-list-current' : ''}" data-jump="${i}"${
         current ? ' aria-current="true"' : ''}>
           <span class="st-list-num">${i + 1}</span>
-          <span class="st-list-text">${_escapeHtml(s.text)}</span>
+          <span class="st-list-text">${listData.hideUndone && score == null ? '<span class="st-hidden-text">•••</span>' : _escapeHtml(s.text)}</span>
           <span class="st-list-score${cls}">${score == null ? '' : `${score}%`}</span>
         </button>`;
     }).join('');
@@ -180,6 +207,15 @@ const ShadowUI = (() => {
           overlay.querySelector('.st-header').insertAdjacentHTML('afterend', _renderSentenceList());
           _scrollListToCurrent();
         }
+        return;
+      }
+      const star = e.target.closest('[data-action="bookmark"]');
+      if (star && overlay.contains(star) && bookmarks) {
+        const index = listCurrent;
+        bookmarks.onToggle(index).then((saved) => {
+          const now = overlay.querySelector('[data-action="bookmark"]');
+          if (now && listCurrent === index) now.outerHTML = _renderStar(saved);
+        });
         return;
       }
       const item = e.target.closest('[data-jump]');
@@ -245,10 +281,18 @@ const ShadowUI = (() => {
    * Switch from bottom/right anchoring to left/top so the panel can be
    * dragged freely and resized from its bottom-right corner.
    */
+  /**
+   * The panel's text-size zoom. CSS zoom scales the panel's own left/top too,
+   * so positions in screen pixels are divided by it before they're set.
+   */
+  function _zoom() {
+    return (overlay && parseFloat(overlay.style.zoom)) || 1;
+  }
+
   function _pinTopLeft() {
     const rect = overlay.getBoundingClientRect();
-    overlay.style.left = rect.left + 'px';
-    overlay.style.top = rect.top + 'px';
+    overlay.style.left = rect.left / _zoom() + 'px';
+    overlay.style.top = rect.top / _zoom() + 'px';
     overlay.style.right = 'auto';
     overlay.style.bottom = 'auto';
     return rect;
@@ -294,12 +338,12 @@ const ShadowUI = (() => {
 
   function _onDragMove(e) {
     if (!dragState) return;
-    const w = overlay.offsetWidth;
-    const h = overlay.offsetHeight;
+    // Screen pixels throughout; converted for the zoomed panel when set.
+    const { width: w, height: h } = overlay.getBoundingClientRect();
     let left = Math.max(0, Math.min(e.clientX - dragState.dx, window.innerWidth - w));
     let top = Math.max(0, Math.min(e.clientY - dragState.dy, window.innerHeight - h));
-    overlay.style.left = left + 'px';
-    overlay.style.top = top + 'px';
+    overlay.style.left = left / _zoom() + 'px';
+    overlay.style.top = top / _zoom() + 'px';
     savedPos = { left, top };
   }
 
@@ -318,8 +362,8 @@ const ShadowUI = (() => {
       overlay.style.maxWidth = 'calc(100vw - 20px)';
     }
     if (!savedPos) return;
-    overlay.style.left = savedPos.left + 'px';
-    overlay.style.top = savedPos.top + 'px';
+    overlay.style.left = savedPos.left / _zoom() + 'px';
+    overlay.style.top = savedPos.top / _zoom() + 'px';
     overlay.style.right = 'auto';
     overlay.style.bottom = 'auto';
   }
@@ -407,6 +451,10 @@ const ShadowUI = (() => {
               <option value="fa-IR">Persian (Farsi)</option>
             </select>
           </div>
+          <div class="st-setting-row" title="Speak: say each sentence. Type: dictation, write what you heard.">
+            <span class="st-label">Mode</span>
+            ${_renderSegmented('mode', [['speak', 'Speak'], ['type', 'Type']], 'Practice mode')}
+          </div>
           <div class="st-setting-row">
             <span class="st-label">Speed</span>
             ${_renderSegmented('rate', _rateOptions(), 'Playback speed')}
@@ -419,6 +467,17 @@ const ShadowUI = (() => {
             <span class="st-label">Pause length</span>
             ${_renderSegmented('pause', [['short', 'Short'], ['normal', 'Normal'], ['long', 'Long']], 'Pause length')}
           </div>
+          <details class="st-more">
+            <summary>Appearance</summary>
+            <div class="st-setting-row">
+              <span class="st-label">Text size</span>
+              ${_renderSegmented('textSize', [['small', 'Small'], ['normal', 'Normal'], ['large', 'Large']], 'Text size')}
+            </div>
+            <div class="st-setting-row" title="The panel turns solid while the mouse is over it.">
+              <span class="st-label">Opacity</span>
+              ${_renderSegmented('opacity', ShadowSettings.OPACITIES.map((o) => [o, `${Math.round(o * 100)}%`]), 'Panel opacity')}
+            </div>
+          </details>
           ${startButtons}
         </div>
       </div>
@@ -490,7 +549,8 @@ const ShadowUI = (() => {
   /**
    * Render the "playing" state — video is playing, waiting for sentence end.
    */
-  function renderPlaying(sentence, sentenceIndex, totalSentences, onStop) {
+  /** `hideText`: dictation, where the learner must not see the sentence yet. */
+  function renderPlaying(sentence, sentenceIndex, totalSentences, onStop, hideText = false) {
     show();
     overlay.innerHTML = `
       ${_sessionHeader(sentenceIndex, totalSentences)}
@@ -502,7 +562,9 @@ const ShadowUI = (() => {
         </div>
         <div class="st-sentence">
           <div class="st-label">Upcoming</div>
-          <div class="st-sentence-text">${_escapeHtml(sentence.text)}</div>
+          <div class="st-sentence-text">${hideText
+            ? '<span class="st-hidden-text">Listen carefully, then type what you hear.</span>'
+            : _escapeHtml(sentence.text)}</div>
         </div>
       </div>
     `;
@@ -562,6 +624,55 @@ const ShadowUI = (() => {
   }
 
   /**
+   * Dictation: the video paused at the end of the sentence; the learner types
+   * what they heard. `draft` keeps their text across a Replay.
+   * callbacks: { onStop, onSubmit(text), onDraft(text), onReplay, onSkip }
+   */
+  function renderTyping(sentenceIndex, totalSentences, callbacks, attempt = 1, repeat = 1, draft = '') {
+    show();
+    const tryText = repeat > 1 ? ` · try ${attempt} of ${repeat}` : '';
+    overlay.innerHTML = `
+      ${_sessionHeader(sentenceIndex, totalSentences)}
+      <div class="st-body">
+        ${_renderProgress(sentenceIndex, totalSentences)}
+        <div class="st-sentence">
+          <label class="st-label" for="st-type-input">Type what you heard${tryText}</label>
+          <input id="st-type-input" class="st-type-input" type="text" autocomplete="off" spellcheck="false"
+            placeholder="Type the sentence…" value="${_escapeHtml(draft)}">
+        </div>
+      </div>
+      <div class="st-footer">
+        <div class="st-buttons">
+          <button class="st-btn st-btn-primary" data-action="done" title="Check (Enter)">Check</button>
+          <button class="st-btn st-btn-secondary" data-action="replay" title="Replay">Replay</button>
+          <button class="st-btn st-btn-secondary" data-action="skip" title="Skip">Skip</button>
+        </div>
+        ${_renderHints([['Enter', 'check']])}
+      </div>
+    `;
+
+    const input = overlay.querySelector('#st-type-input');
+    const submit = () => callbacks.onSubmit(input.value);
+    // Keys typed here are for the text box only, not YouTube's shortcuts.
+    for (const type of ['keydown', 'keyup', 'keypress']) {
+      input.addEventListener(type, (e) => e.stopPropagation());
+    }
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.isComposing) {
+        e.preventDefault();
+        submit();
+      }
+    });
+    input.addEventListener('input', () => callbacks.onDraft(input.value));
+    overlay.querySelector('[data-action="stop"]').onclick = callbacks.onStop;
+    overlay.querySelector('[data-action="done"]').onclick = submit;
+    overlay.querySelector('[data-action="replay"]').onclick = callbacks.onReplay;
+    overlay.querySelector('[data-action="skip"]').onclick = callbacks.onSkip;
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+  }
+
+  /**
    * Auto-advance delay (ms), scaled to the score: a good rep moves on quickly,
    * a poor rep gives the learner time to read the word-diff.
    */
@@ -584,7 +695,7 @@ const ShadowUI = (() => {
    * far for this sentence.
    */
   function renderScore(result, sentence, sentenceIndex, totalSentences, callbacks, autoAdvance, info = {}) {
-    const { attempt = 1, repeat = 1, best = result.score, canPlayback = false, delayFactor = 1 } = info;
+    const { attempt = 1, repeat = 1, best = result.score, canPlayback = false, delayFactor = 1, typed = false } = info;
     const moreTries = attempt < repeat;
     const continueText = moreTries ? `Again (${attempt + 1}/${repeat})` : 'Continue';
     const bestText = attempt > 1 ? ` · best ${best}%` : '';
@@ -606,12 +717,27 @@ const ShadowUI = (() => {
           <div class="st-score-label">${scoreLabel} (${result.matchedCount}/${result.totalCount} words)${bestText}</div>
         </div>
         <div class="st-sentence">
-          <div class="st-label">Original</div>
-          <div class="st-sentence-text">${_renderWordDiff(result.words, ShadowPronounce.isSupported)}</div>
+          <div class="st-label-row">
+            <span class="st-label">Original</span>
+            <span class="st-mini-actions">
+              <button type="button" class="st-mini-btn" data-action="split-mode" title="This is two sentences: split it">Split</button>
+              ${sentenceIndex < totalSentences - 1
+                ? '<button type="button" class="st-mini-btn" data-action="merge-next" title="This sentence was cut short: join it with the next one">Merge with next</button>'
+                : ''}
+            </span>
+          </div>
+          <div class="st-sentence-text st-diff">${_renderWordDiff(result.words, ShadowPronounce.isSupported)}</div>
+          <div class="st-split-pick" hidden>
+            <div class="st-sentence-text">${sentence.text.split(/\s+/).filter(Boolean).map((w, i) => i === 0
+              ? `<span class="st-split-word">${_escapeHtml(w)}</span>`
+              : `<button type="button" class="st-split-word" data-split="${i}">${_escapeHtml(w)}</button>`).join(' ')}</div>
+            <div class="st-split-hint">Click the word that starts the new sentence.
+              <button type="button" class="st-mini-btn" data-action="split-cancel">Cancel</button></div>
+          </div>
         </div>
         <div class="st-sentence">
           <div class="st-label-row">
-            <span class="st-label">You said</span>
+            <span class="st-label">${typed ? 'You typed' : 'You said'}</span>
             ${canPlayback ? `
               <span class="st-mini-actions">
                 <button type="button" class="st-mini-btn" data-action="play-mine" title="Hear yourself (P)">${PLAY_ICON}You</button>
@@ -701,6 +827,29 @@ const ShadowUI = (() => {
       cancelAuto();
       callbacks.onContinue();
     };
+    // Fixing the sentence split (saved for this video).
+    const splitPick = overlay.querySelector('.st-split-pick');
+    const diff = overlay.querySelector('.st-diff');
+    const showSplit = (on) => {
+      splitPick.hidden = !on;
+      diff.hidden = on;
+    };
+    overlay.querySelector('[data-action="split-mode"]').onclick = () => {
+      cancelAuto();
+      showSplit(splitPick.hidden);
+    };
+    overlay.querySelector('[data-action="split-cancel"]').onclick = () => showSplit(false);
+    overlay.querySelectorAll('[data-split]').forEach((btn) => {
+      btn.onclick = () => callbacks.onSplit(Number(btn.dataset.split));
+    });
+    const mergeBtn = overlay.querySelector('[data-action="merge-next"]');
+    if (mergeBtn) {
+      mergeBtn.onclick = () => {
+        cancelAuto();
+        callbacks.onMerge();
+      };
+    }
+
     // Click (or Enter on) a word of the original to hear it.
     const sayFrom = (el) => {
       if (!el) return;
@@ -759,6 +908,7 @@ const ShadowUI = (() => {
           <div class="st-score-label">Average Score — ${stats.totalSentences}${
             stats.ofSentences && stats.ofSentences !== stats.totalSentences ? ` of ${stats.ofSentences}` : ''} sentences completed</div>
         </div>
+        ${stats.goal ? _renderGoal(stats.goal) : ''}
         <div class="st-buttons">
           <button class="st-btn st-btn-secondary" data-action="close-panel">Close</button>
           <button class="st-btn st-btn-primary" data-action="restart">Restart</button>
@@ -772,6 +922,18 @@ const ShadowUI = (() => {
   }
 
   // ---- Private helpers ----
+
+  /** Daily goal and streak, for the end-of-session summary. */
+  function _renderGoal({ today, goal, metToday, streak }) {
+    const pct = Math.min(100, Math.round((today / goal) * 100));
+    const streakText = streak > 0 ? `🔥 ${streak}-day streak` : 'Reach your goal to start a streak';
+    return `
+        <div class="st-goal">
+          <div class="st-goal-row">Today: <strong>${today}</strong> of ${goal} sentences${metToday ? ' · goal reached' : ''}</div>
+          <div class="st-progress-bar"><div class="st-progress-fill${metToday ? ' st-goal-done' : ''}" style="width: ${pct}%"></div></div>
+          <div class="st-goal-streak">${streakText}</div>
+        </div>`;
+  }
 
   /** Where the user's voice is processed, so the privacy claim is visible. */
   function setSpeechMode(mode) {
@@ -838,7 +1000,10 @@ const ShadowUI = (() => {
     setPaused,
     renderListening,
     renderScore,
+    renderTyping,
     setSentenceList,
+    applyAppearance,
+    setBookmarks,
     clearSentenceList,
     renderComplete,
   };

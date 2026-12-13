@@ -29,6 +29,12 @@
   // While it does, our own video events are ignored. Bumped to cancel it.
   let previewing = false;
   let previewToken = 0;
+  // 'speak' or 'type' (dictation), fixed for the session; and the text typed
+  // so far for the current sentence, kept across a Replay.
+  let mode = 'speak';
+  let typedDraft = '';
+  // Saved sentences of this video (bookmark ids), for the ☆ in the header.
+  let savedIds = new Set();
   // The YouTube video being practised, for history and resume.
   let video = { id: null, title: '', lang: null, total: 0 };
 
@@ -43,6 +49,7 @@
     ShadowSpeech.onModeChange(ShadowUI.setSpeechMode);
     ShadowUI.onSettingChange(onSettingChange);
     await ShadowSettings.load();
+    ShadowUI.applyAppearance();
     await showStart();
   }
 
@@ -81,19 +88,22 @@
     let failed = false;
 
     try {
+      const typing = ShadowSettings.get('mode') === 'type';
       // Set up speech recognition before any other await: downloading an
       // on-device language pack is only allowed right after the user's click.
-      const speechReady = selectedLang
+      // Dictation doesn't use the microphone at all.
+      const speechReady = typing ? null : selectedLang
         ? ShadowSpeech.prepare(selectedLang, () => {
             if (!failed) ShadowUI.renderLoading('Downloading the on-device speech pack (one time only)…');
           })
         : null;
 
       const result = await ShadowTranscript.getTranscript();
-      sentences = result.sentences;
+      // The learner's own fixes to how this video's captions are split.
+      sentences = ShadowTranscript.applyEdits(result.sentences, await ShadowHistory.getEdits(currentVideoId()));
       // Use user-selected language for speech recognition, fall back to transcript language
       language = selectedLang || ShadowSpeech.mapLanguage(result.language);
-      ShadowUI.setSpeechMode(await (speechReady || ShadowSpeech.prepare(language)));
+      if (!typing) ShadowUI.setSpeechMode(await (speechReady || ShadowSpeech.prepare(language)));
 
       video = { id: currentVideoId(), title: currentVideoTitle(), lang: language, total: sentences.length };
       let startIndex = 0;
@@ -102,6 +112,8 @@
         if (record && record.resumeTime != null) startIndex = sentenceIndexAt(record.resumeTime);
         if (startIndex >= sentences.length) startIndex = 0;
       }
+      savedIds = new Set((await ShadowHistory.listBookmarks())
+        .filter((b) => b.videoId === video.id).map((b) => b.id));
       beginSession(startIndex);
     } catch (err) {
       console.error('[ShadowTalk]', err);
@@ -117,7 +129,19 @@
     attempt = 1;
     attemptFor = -1;
     isActive = true;
-    ShadowUI.setSentenceList(sentences, results, jumpTo);
+    mode = ShadowSettings.get('mode');
+    ShadowUI.setSentenceList(sentences, results, jumpTo, mode === 'type');
+    ShadowUI.setBookmarks({
+      isSaved: (i) => !!sentences[i] && savedIds.has(ShadowHistory.bookmarkId(video.id, sentences[i])),
+      onToggle: async (i) => {
+        const sentence = sentences[i];
+        if (!sentence || !video.id) return false;
+        const saved = await ShadowHistory.toggleBookmark(video, sentence);
+        const id = ShadowHistory.bookmarkId(video.id, sentence);
+        if (saved) savedIds.add(id); else savedIds.delete(id);
+        return saved;
+      },
+    });
     if (originalRate === null) originalRate = ShadowPlayer.getPlaybackRate();
     playSentence(startIndex);
   }
@@ -157,10 +181,11 @@
     if (index !== attemptFor) {
       attemptFor = index;
       attempt = 1;
+      typedDraft = '';
     }
     currentIndex = index;
     phase = 'playing';
-    ShadowUI.renderPlaying(sentence, index, sentences.length, stopShadowing);
+    ShadowUI.renderPlaying(sentence, index, sentences.length, stopShadowing, mode === 'type');
     ShadowPlayer.watchForTime(sentence.endTime, () => {
       promptUser(index);
     });
@@ -242,6 +267,10 @@
     cancelPreview();
     phase = 'listening';
     const token = ++listenToken;
+    if (mode === 'type') {
+      promptTyping(index, token);
+      return;
+    }
     const isCurrentListen = () => isActive && token === listenToken && phase === 'listening';
     const sentence = sentences[index];
     const pause = ShadowSettings.pausePreset();
@@ -274,6 +303,21 @@
       });
   }
 
+  /** Dictation: wait for the learner to type the sentence, then score it. */
+  function promptTyping(index, token) {
+    ShadowUI.renderTyping(index, sentences.length, {
+      onStop: stopShadowing,
+      onSubmit: (text) => {
+        if (!isActive || token !== listenToken || phase !== 'listening') return;
+        typedDraft = '';
+        showScore(index, text, false);
+      },
+      onDraft: (text) => { typedDraft = text; },
+      onReplay: () => replaySentence(index),
+      onSkip: () => skipSentence(index),
+    }, attempt, ShadowSettings.get('repeat'), typedDraft);
+  }
+
   /**
    * Show the scoring result.
    */
@@ -286,7 +330,7 @@
     const firstInSession = !results.has(index);
     const best = Math.max(result.score, results.get(index) || 0);
     results.set(index, best);
-    ShadowHistory.recordScore(video, sentence, result.score, firstInSession);
+    ShadowHistory.recordScore(video, sentence, result.score, firstInSession, ShadowSettings.get('goal'));
     // Silence (no transcript) would mark every word missed; don't count it.
     if (userTranscript && userTranscript.trim()) ShadowHistory.recordWords(language, result.words);
 
@@ -302,11 +346,14 @@
       onPlayMine: () => playMine(),
       onCompare: () => compareWithOriginal(index),
       onSayWord: (word) => sayWord(word),
+      onMerge: () => mergeWithNext(index),
+      onSplit: (word) => splitSentence(index, word),
     }, autoAdvance, {
       attempt,
       repeat: ShadowSettings.get('repeat'),
       best,
       canPlayback,
+      typed: mode === 'type',
       delayFactor: ShadowSettings.pausePreset().countdownFactor,
     });
   }
@@ -347,6 +394,40 @@
     await new Promise((resolve) => setTimeout(resolve, 300));
     if (token !== previewToken || phase !== 'score') return;
     ShadowRecorder.play();
+  }
+
+  /**
+   * Fix how the captions were split, save the fix for this video, and
+   * practise the fixed sentence. `remap` moves the scores of later sentences
+   * to their new positions (null drops a score: the sentence changed).
+   */
+  function applyFix(op, index, remap) {
+    if (!isActive) return;
+    stopListening();
+    cancelPreview();
+    ShadowHistory.addEdit(video.id, op);
+    sentences = ShadowTranscript.applyEdits(sentences, [op]);
+    const old = [...results];
+    results.clear();
+    for (const [k, v] of old) {
+      const nk = remap(k);
+      if (nk != null) results.set(nk, v);
+    }
+    video.total = sentences.length;
+    ShadowUI.setSentenceList(sentences, results, jumpTo, mode === 'type');
+    attemptFor = -1;
+    playSentence(index);
+  }
+
+  function mergeWithNext(index) {
+    if (index + 1 >= sentences.length) return;
+    applyFix({ type: 'merge', at: ShadowHistory.sentenceKey(sentences[index]) }, index,
+      (k) => (k < index ? k : k <= index + 1 ? null : k - 1));
+  }
+
+  function splitSentence(index, word) {
+    applyFix({ type: 'split', at: ShadowHistory.sentenceKey(sentences[index]), word }, index,
+      (k) => (k < index ? k : k === index ? null : k + 1));
   }
 
   /** Say one word of the sentence aloud, in the session's language. */
@@ -427,8 +508,9 @@
   /**
    * End the shadowing session — show summary.
    */
-  function finishSession() {
+  async function finishSession() {
     endSession();
+    const goal = await ShadowHistory.goalStatus(ShadowSettings.get('goal'));
 
     const scores = [...results.values()];
     const avg =
@@ -437,7 +519,7 @@
         : 0;
 
     ShadowUI.renderComplete(
-      { averageScore: avg, totalSentences: scores.length, ofSentences: sentences.length },
+      { averageScore: avg, totalSentences: scores.length, ofSentences: sentences.length, goal },
       () => beginSession(0),
       () => {
         ShadowUI.hide();

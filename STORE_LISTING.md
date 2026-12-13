@@ -45,6 +45,11 @@ FEATURES
 - Your most-missed words, collected as you practise
 - Click any word to hear it pronounced
 - A list of every sentence with its score: jump to any one
+- Daily goal and streak to keep you practising
+- Dictation mode: type what you hear instead of speaking
+- Save sentences and export them as Anki flashcards
+- Fix sentences that automatic captions split in the wrong place
+- Adjustable text size and panel opacity
 - Practice history: your average, sentences practised today and recent videos (stored on your device only)
 - Remembers your language and settings
 - Replay, retry, and skip controls

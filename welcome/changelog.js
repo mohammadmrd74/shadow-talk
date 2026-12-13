@@ -15,6 +15,36 @@
 const SHADOW_CHANGELOG = {
   releases: [
     {
+      version: '1.4.0',
+      title: 'Daily goals, dictation and saved sentences',
+      items: [
+        {
+          title: 'Daily goal and streak',
+          text: 'Pick a goal of 10 to 50 sentences a day in the Shadow Talk popup. ' +
+            'Meet it on consecutive days to build a streak; the end of each session shows how you\u2019re doing.',
+        },
+        {
+          title: 'Dictation mode',
+          text: 'Choose Type instead of Speak on the start screen: the sentence stays hidden, you type what you heard, ' +
+            'and it\u2019s scored the same way. No microphone needed.',
+        },
+        {
+          title: 'Save sentences, export to Anki',
+          text: 'Press \u2606 in the panel to save a sentence. Saved sentences are listed in the popup with a link back to ' +
+            'that moment, and Export for Anki turns them into flashcards.',
+        },
+        {
+          title: 'Fix badly split sentences',
+          text: 'Automatic captions sometimes cut a sentence in the wrong place. On the score screen, use Merge with next ' +
+            'or Split; the fix is remembered for that video.',
+        },
+        {
+          title: 'Text size and opacity',
+          text: 'Under Appearance on the start screen. A see-through panel turns solid when your mouse is over it.',
+        },
+      ],
+    },
+    {
       version: '1.3.0',
       title: 'Work on the words that trip you up',
       items: [
@@ -119,9 +149,8 @@ const SHADOW_CHANGELOG = {
 
   // Shown under "Coming next". Keep it honest: only things on the roadmap.
   upcoming: [
-    'Daily goal and streak',
-    'Dictation mode: type what you hear',
-    'Bookmark sentences and export them',
+    'See your pitch next to the speaker\u2019s',
+    'Translate the current sentence, on your device',
   ],
 };
 

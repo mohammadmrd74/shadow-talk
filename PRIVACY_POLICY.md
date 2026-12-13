@@ -1,6 +1,6 @@
 # Privacy Policy — Shadow Talk
 
-**Last updated:** December 10, 2026
+**Last updated:** December 13, 2026
 
 ## Overview
 
@@ -32,8 +32,12 @@ The extension accesses the following data. Apart from online speech recognition 
 ### Hearing a Word
 - When you click a word to hear it, it is spoken by your browser's built-in text-to-speech (`speechSynthesis`). The extension picks a voice installed on your device when there is one. If the only voice for that language is an online one (such as Chrome's Google voices), your browser sends that single word to its speech service to say it. Nothing else is sent.
 
+### Saved Sentences and Sentence Fixes
+- Sentences you save with ☆ (their text, the video ID and title, and the time in the video) and your fixes to how a video's captions are split are kept in your browser's extension storage. They stay on your device and are never sent anywhere.
+- Remove a saved sentence with × in the popup. **Export for Anki** creates a CSV file on your computer; nothing is uploaded.
+
 ### Preferences
-- Your practice settings (language, playback speed, repeat count and pause length) are saved in your browser's extension storage (`chrome.storage.local`) so they're kept for next time.
+- Your practice settings (language, mode, playback speed, repeat count, pause length, daily goal, text size and opacity) are saved in your browser's extension storage (`chrome.storage.local`) so they're kept for next time.
 - They stay on your device and are never sent anywhere. Removing the extension deletes them.
 
 ## Permissions Explained

@@ -15,14 +15,17 @@ renderHistory();
 /** Practice summary and recent videos, from ShadowHistory (this device only). */
 async function renderHistory() {
   const section = document.getElementById('history');
-  const s = await ShadowHistory.summary(5);
+  await ShadowSettings.load();
+  const s = await ShadowHistory.summary(5, 12, ShadowSettings.get('goal'));
   section.hidden = false;
 
   document.getElementById('stat-average').textContent = s.average != null ? `${s.average}%` : '–';
   document.getElementById('stat-sentences').textContent = String(s.sentences);
-  document.getElementById('stat-today').textContent = String(s.today);
+  document.getElementById('stat-streak').textContent = s.goal.streak ? `🔥 ${s.goal.streak}` : '0';
+  renderGoal(s.goal);
 
   renderMissedWords(s.missedWords);
+  renderSaved(await ShadowHistory.listBookmarks());
 
   const list = document.getElementById('recent');
   list.replaceChildren();
@@ -57,6 +60,115 @@ async function renderHistory() {
 
     li.append(a, meta);
     list.append(li);
+  }
+}
+
+/** m:ss for a time in seconds. */
+function clock(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+function momentUrl(b) {
+  return `https://www.youtube.com/watch?v=${encodeURIComponent(b.videoId)}&t=${Math.floor(b.start)}s`;
+}
+
+/** Saved sentences, newest first, each linking back to its moment in the video. */
+function renderSaved(list) {
+  const section = document.getElementById('saved-section');
+  section.hidden = !list.length;
+  document.getElementById('saved-label').textContent = `Saved sentences (${list.length})`;
+  const ul = document.getElementById('saved-list');
+  ul.replaceChildren();
+  for (const b of list) {
+    const li = document.createElement('li');
+    const body = document.createElement('div');
+    body.className = 'saved-body';
+    const a = document.createElement('a');
+    a.href = momentUrl(b);
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.textContent = b.text;
+    a.title = 'Open the video at this sentence';
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    meta.textContent = `${b.title || 'YouTube video'} · ${clock(b.start)}`;
+    body.append(a, meta);
+    const rm = document.createElement('button');
+    rm.type = 'button';
+    rm.className = 'remove-btn';
+    rm.title = 'Remove';
+    rm.setAttribute('aria-label', 'Remove saved sentence');
+    rm.textContent = '×';
+    rm.addEventListener('click', async () => {
+      await ShadowHistory.removeBookmark(b.id);
+      renderSaved(await ShadowHistory.listBookmarks());
+    });
+    li.append(body, rm);
+    ul.append(li);
+  }
+}
+
+/** One CSV field: quoted, with quotes doubled. */
+function csvField(value) {
+  return `"${String(value).replace(/"/g, '""')}"`;
+}
+
+function escapeHtml(text) {
+  return String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+/**
+ * Saved sentences as a CSV that Anki imports directly (File > Import): the
+ * header lines tell Anki the separator, that fields hold HTML, the columns
+ * and which one holds tags. Front: the sentence. Back: a link to the moment
+ * in the video. Tags: shadow-talk and the language.
+ */
+function bookmarksCsv(list) {
+  const lines = ['#separator:Comma', '#html:true', '#columns:Front,Back,Tags', '#tags column:3'];
+  for (const b of list) {
+    const back = `<a href="${escapeHtml(momentUrl(b))}">${escapeHtml(b.title || 'YouTube video')}</a> (${clock(b.start)})`;
+    const tags = ['shadow-talk', b.lang].filter(Boolean).map((t) => t.replace(/\s+/g, '_')).join(' ');
+    // Fields are HTML (#html:true) and caption text comes from whoever made
+    // the video, so the sentence is escaped too.
+    lines.push([csvField(escapeHtml(b.text)), csvField(back), csvField(tags)].join(','));
+  }
+  return lines.join('\n') + '\n';
+}
+
+document.getElementById('export-csv').addEventListener('click', async () => {
+  const csv = bookmarksCsv(await ShadowHistory.listBookmarks());
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'shadow-talk-saved-sentences.csv';
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+/** Today's sentences against the daily goal, with the goal picker. */
+function renderGoal({ today, goal, metToday }) {
+  document.getElementById('goal-text').textContent =
+    `${today} of ${goal} sentences today${metToday ? ' · goal reached 🎉' : ''}`;
+  const fill = document.getElementById('goal-fill');
+  fill.style.width = `${Math.min(100, Math.round((today / goal) * 100))}%`;
+  fill.classList.toggle('done', metToday);
+  const box = document.getElementById('goal-options');
+  box.replaceChildren();
+  for (const n of ShadowSettings.GOALS) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', String(n === goal));
+    b.dataset.goal = String(n);
+    b.textContent = String(n);
+    b.addEventListener('click', () => {
+      ShadowSettings.set('goal', n);
+      renderHistory();
+    });
+    box.append(b);
   }
 }
 

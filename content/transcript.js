@@ -232,5 +232,35 @@ const ShadowTranscript = (() => {
     return sentences;
   }
 
-  return { getTranscript, mergeIntoSentences, stripCues };
+  /**
+   * Apply the learner's sentence fixes, in the order they were made. Each op
+   * names its sentence by start time in tenths of a second (`at`):
+   *   { type: 'merge', at }        join that sentence with the next one
+   *   { type: 'split', at, word }  start a new sentence at word `word`
+   * A split's time is estimated from the word's position in the sentence.
+   * Ops that no longer match (captions changed) are skipped.
+   */
+  function applyEdits(sentences, ops) {
+    let list = sentences.slice();
+    const keyOf = (s) => String(Math.round(s.startTime * 10));
+    for (const op of ops || []) {
+      const i = list.findIndex((s) => keyOf(s) === String(op.at));
+      if (i === -1) continue;
+      const s = list[i];
+      if (op.type === 'merge' && i + 1 < list.length) {
+        const next = list[i + 1];
+        list.splice(i, 2, { text: `${s.text} ${next.text}`, startTime: s.startTime, endTime: next.endTime });
+      } else if (op.type === 'split') {
+        const words = s.text.split(/\s+/).filter(Boolean);
+        if (!(op.word > 0 && op.word < words.length)) continue;
+        const t = s.startTime + ((s.endTime - s.startTime) * op.word) / words.length;
+        list.splice(i, 1,
+          { text: words.slice(0, op.word).join(' '), startTime: s.startTime, endTime: t },
+          { text: words.slice(op.word).join(' '), startTime: t, endTime: s.endTime });
+      }
+    }
+    return list;
+  }
+
+  return { getTranscript, mergeIntoSentences, stripCues, applyEdits };
 })();
