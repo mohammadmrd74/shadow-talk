@@ -102,14 +102,19 @@
       const result = await ShadowTranscript.getTranscript();
       // The learner's own fixes to how this video's captions are split.
       sentences = ShadowTranscript.applyEdits(result.sentences, await ShadowHistory.getEdits(currentVideoId()));
-      // Use user-selected language for speech recognition, fall back to transcript language.
-      // If the captions are in another script than that (Arabic captions,
-      // English picked), listen for the captions' language instead.
-      const captionLang = ShadowSpeech.mapLanguage(result.language);
+      // YouTube only gives us the video's default transcript. If it isn't in
+      // the language the learner picked (English captions on an Arabic
+      // video), say so instead of practising the wrong language.
       const sample = sentences.slice(0, 30).map((s) => s.text).join(' ');
-      language = ShadowSpeech.languageForText(selectedLang || captionLang, sample, captionLang) || 'en-US';
-      if (language !== selectedLang) {
-        console.log('[ShadowTalk] The captions are not in', selectedLang, '- listening for', language);
+      const transcriptLang = ShadowSpeech.transcriptLanguage(sample, ShadowSpeech.mapLanguage(result.language));
+      language = selectedLang || transcriptLang || 'en-US';
+      if (transcriptLang && !options.anyLanguage && !ShadowSpeech.sameLanguage(language, transcriptLang)) {
+        ShadowUI.renderLanguageMismatch(language, transcriptLang, {
+          onPractise: () => startShadowing(transcriptLang, options),
+          onAnyway: () => startShadowing(selectedLang, { ...options, anyLanguage: true }),
+          onBack: () => showStart(),
+        });
+        return;
       }
       if (!typing) {
         ShadowUI.setSpeechMode(await (speechReady && language === selectedLang ? speechReady : ShadowSpeech.prepare(language)));

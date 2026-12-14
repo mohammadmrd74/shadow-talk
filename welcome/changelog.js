@@ -15,6 +15,17 @@
 const SHADOW_CHANGELOG = {
   releases: [
     {
+      version: '1.4.1',
+      title: 'Know which language you\u2019re practising',
+      items: [
+        {
+          title: 'The transcript\u2019s language is shown',
+          text: 'YouTube only shares a video\u2019s main transcript. The start screen now says which language it\u2019s in, ' +
+            'and if it isn\u2019t the language you picked, Shadow Talk tells you instead of quietly switching.',
+        },
+      ],
+    },
+    {
       version: '1.4.0',
       title: 'Every language scores now, plus daily goals and dictation',
       items: [

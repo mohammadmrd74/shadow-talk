@@ -62,9 +62,11 @@
   }
 
   /**
-   * The language spoken in the current video, from YouTube's player data:
-   * the auto-generated caption track if there is one (it's in the spoken
-   * language), else the track YouTube shows by default. null if unknown.
+   * The language of the transcript YouTube shows for the current video, from
+   * the player's data. YouTube's transcript panel only shows the default
+   * caption track (it ignores the CC language and the site language), so
+   * that's the default track, else the auto-generated one, else the first.
+   * null if unknown.
    */
   function _captionLanguage() {
     try {
@@ -75,10 +77,9 @@
       const list = response.captions && response.captions.playerCaptionsTracklistRenderer;
       const tracks = (list && list.captionTracks) || [];
       if (!tracks.length) return null;
-      const asr = tracks.find((t) => t.kind === 'asr');
       const audio = list.audioTracks && list.audioTracks[list.defaultAudioTrackIndex || 0];
-      const fallback = audio && tracks[audio.defaultCaptionTrackIndex];
-      const track = asr || fallback || tracks[0];
+      const byDefault = audio && audio.hasDefaultTrack !== false && tracks[audio.defaultCaptionTrackIndex];
+      const track = byDefault || tracks.find((t) => t.kind === 'asr') || tracks[0];
       return track.languageCode || null;
     } catch {
       return null;

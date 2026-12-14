@@ -453,7 +453,8 @@ const ShadowUI = (() => {
               <option value="pl-PL">Polish</option>
               <option value="sv-SE">Swedish</option>
               <option value="fa-IR">Persian (Farsi)</option>
-            </select>
+            </select>${videoLang ? `
+            <div class="st-field-note">This video's transcript is in ${_escapeHtml(_languageName(videoLang))}.</div>` : ''}
           </div>
           <div class="st-setting-row" title="Speak: say each sentence. Type: dictation, write what you heard.">
             <span class="st-label">Mode</span>
@@ -543,6 +544,48 @@ const ShadowUI = (() => {
   /**
    * Render error state.
    */
+  /** 'ar-SA' → 'Arabic'. */
+  function _languageName(code) {
+    try {
+      return new Intl.DisplayNames(['en'], { type: 'language' }).of(code.split('-')[0]) || code;
+    } catch {
+      return code;
+    }
+  }
+
+  /**
+   * The transcript is in another language than the one picked. YouTube only
+   * gives extensions the video's main transcript, so offer to practise in its
+   * language. `onAnyway` is for when our guess of its language is wrong.
+   */
+  function renderLanguageMismatch(picked, transcript, { onPractise, onAnyway, onBack }) {
+    show();
+    const want = _escapeHtml(_languageName(picked));
+    const have = _escapeHtml(_languageName(transcript));
+    overlay.innerHTML = `
+      <div class="st-header">
+        <span class="st-header-title">Shadow Talk</span>
+        <button class="st-close-btn" data-action="close" aria-label="Close">${CLOSE_ICON}</button>
+      </div>
+      <div class="st-body">
+        <div class="st-sentence st-mismatch">
+          <div class="st-label">No ${want} transcript</div>
+          <div>This video's transcript is in <strong>${have}</strong>. YouTube only shares a video's main transcript,
+            so to practise ${want}, pick a video whose captions are in ${want}.</div>
+        </div>
+        <div class="st-buttons">
+          <button class="st-btn st-btn-secondary" data-action="back">Back</button>
+          <button class="st-btn st-btn-primary" data-action="practise">Practise in ${have}</button>
+        </div>
+        <button type="button" class="st-link-btn" data-action="anyway">It's really ${want}: continue</button>
+      </div>
+    `;
+    overlay.querySelector('[data-action="close"]').onclick = () => hide();
+    overlay.querySelector('[data-action="back"]').onclick = onBack;
+    overlay.querySelector('[data-action="practise"]').onclick = onPractise;
+    overlay.querySelector('[data-action="anyway"]').onclick = onAnyway;
+  }
+
   function renderError(message, onRetry) {
     show();
     overlay.innerHTML = `
@@ -1022,6 +1065,7 @@ const ShadowUI = (() => {
     renderScore,
     renderTyping,
     setSentenceList,
+    renderLanguageMismatch,
     applyAppearance,
     setBookmarks,
     clearSentenceList,

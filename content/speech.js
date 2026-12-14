@@ -294,30 +294,35 @@ const ShadowSpeech = (() => {
   }
 
   /**
-   * The language to listen for: `lang`, unless the captions are written in
-   * another script (an Arabic video with English picked would be heard as
-   * English, and nothing would match). Then `hint` (the captions' language)
-   * if it fits, or the main language of that script.
+   * The language a transcript is written in, as a recognition code: `hint`
+   * (the caption track's language) if it fits the text's script, else the
+   * main language of that script (Arabic letters → Arabic). null if unknown:
+   * too little text, or Latin text with no Latin-script hint (English,
+   * Spanish, … can't be told apart by their letters).
    */
-  function languageForText(lang, text, hint = null) {
+  function transcriptLanguage(text, hint = null) {
     const script = scriptOf(text);
-    const fits = (code) => !!code && (SCRIPT_OF[code.split('-')[0].toLowerCase()] || 'Latin') === script;
-    if (!script || fits(lang)) return lang;
-    if (fits(hint)) return hint;
+    if (!script) return hint || null;
+    if (hint && (SCRIPT_OF[hint.split('-')[0].toLowerCase()] || 'Latin') === script) return hint;
     const s = String(text);
-    const guess = {
+    return {
       // Urdu and Persian have letters Arabic doesn't (Persian writes ی ک
       // where Arabic writes ي ك).
       Arabic: /[ٹڈڑںے]/.test(s) ? 'ur-PK' : /[پچژگیک]/.test(s) ? 'fa-IR' : 'ar-SA',
       Cyrillic: /[іїєґ]/i.test(s) ? 'uk-UA' : 'ru-RU',
       Devanagari: 'hi-IN', Hangul: 'ko-KR', Japanese: 'ja-JP', Han: 'zh-CN',
       Hebrew: 'he-IL', Greek: 'el-GR', Thai: 'th-TH', Bengali: 'bn-IN',
-    }[script];
-    return guess || lang;
+    }[script] || null;
+  }
+
+  /** Whether two language codes are the same language (ar-SA and ar-EG are). */
+  function sameLanguage(a, b) {
+    const base = (code) => (code || '').split('-')[0].toLowerCase().replace(/^iw$/, 'he');
+    return base(a) === base(b);
   }
 
   return {
     isSupported, prepare, getMode, onModeChange,
-    listen, stop, abort, getIsListening, mapLanguage, languageForText,
+    listen, stop, abort, getIsListening, mapLanguage, transcriptLanguage, sameLanguage,
   };
 })();
