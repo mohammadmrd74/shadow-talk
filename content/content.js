@@ -35,8 +35,24 @@
   let typedDraft = '';
   // Saved sentences of this video (bookmark ids), for the ☆ in the header.
   let savedIds = new Set();
-  // The YouTube video being practised, for history and resume.
+  // The video being practised, for history and resume.
   let video = { id: null, title: '', lang: null, total: 0 };
+
+  // Where the video and its transcript come from. On YouTube, the page and
+  // its captions; the "Your own video" page (local/) sets window.ShadowSource
+  // to a file the learner opened, with its subtitle file.
+  const youtubeSource = {
+    local: false,
+    videoId: () => new URLSearchParams(location.search).get('v'),
+    title: () => {
+      const h1 = document.querySelector('h1.ytd-watch-metadata, #title h1');
+      const text = h1 && h1.textContent.trim();
+      return text || document.title.replace(/^\(\d+\)\s*/, '').replace(/\s*-\s*YouTube\s*$/, '').trim();
+    },
+    captionLanguage: () => ShadowTranscript.getCaptionLanguage(),
+    transcript: () => ShadowTranscript.getTranscript(),
+  };
+  const source = window.ShadowSource || youtubeSource;
 
   /**
    * Initialize: create UI overlay, show start screen.
@@ -61,19 +77,17 @@
       : null;
     // A session may have started, or YouTube navigated away and the panel was
     // removed, while history was loading.
-    const videoLang = ShadowSpeech.mapLanguage(await ShadowTranscript.getCaptionLanguage());
+    const videoLang = ShadowSpeech.mapLanguage(await source.captionLanguage());
     if (isActive || !document.getElementById('shadow-talk-overlay')) return;
-    ShadowUI.renderStart(startShadowing, resume, videoLang);
+    ShadowUI.renderStart(startShadowing, resume, videoLang, source.local);
   }
 
   function currentVideoId() {
-    return new URLSearchParams(location.search).get('v');
+    return source.videoId();
   }
 
   function currentVideoTitle() {
-    const h1 = document.querySelector('h1.ytd-watch-metadata, #title h1');
-    const text = h1 && h1.textContent.trim();
-    return text || document.title.replace(/^\(\d+\)\s*/, '').replace(/\s*-\s*YouTube\s*$/, '').trim();
+    return source.title();
   }
 
   function onSettingChange(key, value) {
@@ -99,7 +113,7 @@
           })
         : null;
 
-      const result = await ShadowTranscript.getTranscript();
+      const result = await source.transcript();
       // The learner's own fixes to how this video's captions are split.
       sentences = ShadowTranscript.applyEdits(result.sentences, await ShadowHistory.getEdits(currentVideoId()));
       // YouTube only gives us the video's default transcript. If it isn't in
@@ -110,6 +124,7 @@
       language = selectedLang || transcriptLang || 'en-US';
       if (transcriptLang && !options.anyLanguage && !ShadowSpeech.sameLanguage(language, transcriptLang)) {
         ShadowUI.renderLanguageMismatch(language, transcriptLang, {
+          local: source.local,
           onPractise: () => startShadowing(transcriptLang, options),
           onAnyway: () => startShadowing(selectedLang, { ...options, anyLanguage: true }),
           onBack: () => showStart(),
@@ -573,6 +588,31 @@
       });
     }
   });
+
+  if (source.local) {
+    // The "Your own video" page: (re)start whenever a new video and its
+    // subtitles are opened there.
+    window.ShadowApp = {
+      async open() {
+        if (isActive) endSession();
+        ShadowPlayer.destroy();
+        if (document.getElementById('shadow-talk-overlay')) {
+          ShadowUI.show();
+          await showStart();
+        } else {
+          await init();
+        }
+      },
+      show() {
+        ShadowUI.show();
+      },
+      close() {
+        if (isActive) endSession();
+        ShadowUI.hide();
+      },
+    };
+    return;
+  }
 
   // Handle YouTube SPA navigation — re-init when the URL changes
   let lastUrl = location.href;

@@ -15,6 +15,18 @@
 const SHADOW_CHANGELOG = {
   releases: [
     {
+      version: '1.5.0',
+      title: 'Practise with your own videos',
+      items: [
+        {
+          title: 'Your own video files',
+          text: 'Open a video or audio file from your computer with its subtitle file (.srt or .vtt) and shadow it ' +
+            'like a YouTube video: it pauses after each sentence, listens and scores you. Your files stay on your computer. ' +
+            'Click the Shadow Talk icon and choose \u201cPractise with your own video file\u201d.',
+        },
+      ],
+    },
+    {
       version: '1.4.1',
       title: 'Know which language you\u2019re practising',
       items: [

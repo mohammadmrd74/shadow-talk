@@ -403,8 +403,9 @@ const ShadowUI = (() => {
   /**
    * `videoLang`: the recognition language of the video's captions (e.g.
    * 'ar-SA'), preselected unless the saved language is a variant of it.
+   * `local`: practising a video file with its subtitle file, not YouTube.
    */
-  function renderStart(onStart, resume = null, videoLang = null) {
+  function renderStart(onStart, resume = null, videoLang = null, local = false) {
     show();
     const resumeCard = resume ? `
           <div class="st-sentence st-resume">
@@ -454,7 +455,7 @@ const ShadowUI = (() => {
               <option value="sv-SE">Swedish</option>
               <option value="fa-IR">Persian (Farsi)</option>
             </select>${videoLang ? `
-            <div class="st-field-note">This video's transcript is in ${_escapeHtml(_languageName(videoLang))}.</div>` : ''}
+            <div class="st-field-note">${local ? 'The subtitles are' : "This video's transcript is"} in ${_escapeHtml(_languageName(videoLang))}.</div>` : ''}
           </div>
           <div class="st-setting-row" title="Speak: say each sentence. Type: dictation, write what you heard.">
             <span class="st-label">Mode</span>
@@ -557,11 +558,16 @@ const ShadowUI = (() => {
    * The transcript is in another language than the one picked. YouTube only
    * gives extensions the video's main transcript, so offer to practise in its
    * language. `onAnyway` is for when our guess of its language is wrong.
+   * `local`: the transcript is a subtitle file the learner opened.
    */
-  function renderLanguageMismatch(picked, transcript, { onPractise, onAnyway, onBack }) {
+  function renderLanguageMismatch(picked, transcript, { local = false, onPractise, onAnyway, onBack }) {
     show();
     const want = _escapeHtml(_languageName(picked));
     const have = _escapeHtml(_languageName(transcript));
+    const explain = local
+      ? `These subtitles are in <strong>${have}</strong>. To practise ${want}, open a subtitle file in ${want}.`
+      : `This video's transcript is in <strong>${have}</strong>. YouTube only shares a video's main transcript,
+            so to practise ${want}, pick a video whose captions are in ${want}.`;
     overlay.innerHTML = `
       <div class="st-header">
         <span class="st-header-title">Shadow Talk</span>
@@ -569,9 +575,8 @@ const ShadowUI = (() => {
       </div>
       <div class="st-body">
         <div class="st-sentence st-mismatch">
-          <div class="st-label">No ${want} transcript</div>
-          <div>This video's transcript is in <strong>${have}</strong>. YouTube only shares a video's main transcript,
-            so to practise ${want}, pick a video whose captions are in ${want}.</div>
+          <div class="st-label">No ${want} ${local ? 'subtitles' : 'transcript'}</div>
+          <div>${explain}</div>
         </div>
         <div class="st-buttons">
           <button class="st-btn st-btn-secondary" data-action="back">Back</button>

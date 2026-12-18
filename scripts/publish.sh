@@ -25,7 +25,7 @@ if [ -z "$BUMP" ]; then
   if [ "$ZIP_ONLY" = 1 ]; then BUMP="none"; else BUMP="patch"; fi
 fi
 
-SHIPPED=(manifest.json background.js content popup styles icons welcome)
+SHIPPED=(manifest.json background.js content popup styles icons welcome local)
 
 if [ "$ZIP_ONLY" = 0 ]; then
   if [ ! -f .env.publish ]; then

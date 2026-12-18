@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shadow Talk — Your own video</title>
+  <link rel="icon" href="../icons/icon48.png">
+  <link rel="stylesheet" href="local.css">
+  <link rel="stylesheet" href="../styles/overlay.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="../icons/icon48.png" alt="" width="28" height="28">
+      <span>Shadow Talk</span>
+      <span class="brand-sub">Your own video</span>
+    </div>
+    <div class="topbar-actions" id="playing-actions" hidden>
+      <button type="button" class="btn btn-secondary" id="change-files">Open other files</button>
+      <button type="button" class="btn btn-primary" id="show-panel">Show panel</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="picker" id="picker">
+      <h1>Practise with your own video</h1>
+      <p class="lede">
+        Open a video or audio file from your computer and its subtitle file. Shadow Talk pauses after each
+        sentence, listens to you, and scores you, just like on YouTube.
+      </p>
+
+      <div class="drop" id="drop">
+        <div class="drop-row">
+          <label class="file-btn">
+            <input type="file" id="video-input" accept="video/*,audio/*,.mkv,.m4a,.mp3,.ogg,.opus,.wav,.webm">
+            <span class="file-label">Video or audio</span>
+            <span class="file-name" id="video-name">Choose a file</span>
+          </label>
+          <label class="file-btn">
+            <input type="file" id="subs-input" accept=".srt,.vtt,text/vtt">
+            <span class="file-label">Subtitles (.srt or .vtt)</span>
+            <span class="file-name" id="subs-name">Choose a file</span>
+          </label>
+        </div>
+        <p class="drop-hint">…or drop both files here.</p>
+      </div>
+
+      <p class="error" id="error" role="alert" hidden></p>
+
+      <ul class="notes">
+        <li>Your files stay on your computer. Nothing is uploaded.</li>
+        <li>The subtitles should be in the language you're practising, and in sync with the video.</li>
+        <li>Chrome plays MP4, WebM, MP3, M4A and most MKV files. If a video won't play, convert it to MP4.</li>
+        <li>Subtitles inside a video file can't be read. Save them as a separate .srt or .vtt file first.</li>
+      </ul>
+    </section>
+
+    <section class="player" id="player" hidden>
+      <video id="video" controls playsinline></video>
+      <div class="player-meta">
+        <span id="now-playing"></span>
+        <label class="encoding" id="encoding-field" hidden>
+          Subtitle text looks wrong? Encoding
+          <select id="encoding">
+            <option value="windows-1252">Western (Windows-1252)</option>
+            <option value="windows-1250">Central European (Windows-1250)</option>
+            <option value="windows-1251">Cyrillic (Windows-1251)</option>
+            <option value="windows-1253">Greek (Windows-1253)</option>
+            <option value="windows-1254">Turkish (Windows-1254)</option>
+            <option value="windows-1255">Hebrew (Windows-1255)</option>
+            <option value="windows-1256">Arabic and Persian (Windows-1256)</option>
+            <option value="windows-874">Thai (Windows-874)</option>
+            <option value="gb18030">Chinese, simplified (GB18030)</option>
+            <option value="big5">Chinese, traditional (Big5)</option>
+            <option value="shift_jis">Japanese (Shift JIS)</option>
+            <option value="euc-kr">Korean (EUC-KR)</option>
+          </select>
+        </label>
+      </div>
+    </section>
+  </main>
+
+  <script src="../content/settings.js"></script>
+  <script src="../content/history.js"></script>
+  <script src="../content/pronounce.js"></script>
+  <script src="../content/transcript.js"></script>
+  <script src="../content/player.js"></script>
+  <script src="../content/speech.js"></script>
+  <script src="../content/recorder.js"></script>
+  <script src="../content/scoring.js"></script>
+  <script src="../content/ui.js"></script>
+  <script src="local.js"></script>
+  <script src="../content/content.js"></script>
+</body>
+</html>

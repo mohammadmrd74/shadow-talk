@@ -16,7 +16,7 @@
 </head>
 <body>
   <h1>Privacy Policy — Shadow Talk</h1>
-  <p><strong>Last updated:</strong> December 13, 2026</p>
+  <p><strong>Last updated:</strong> December 18, 2026</p>
 
   <h2>Overview</h2>
   <p>Shadow Talk is a browser extension that helps users practice speaking by shadowing YouTube videos. This privacy policy explains what data the extension accesses and how it is handled.</p>
@@ -30,6 +30,10 @@
   <h3>YouTube Page Content</h3>
   <p>The extension reads caption/transcript data from YouTube video pages to display sentences for shadowing practice. This data is read directly from the YouTube page you are viewing and is not sent anywhere.</p>
 
+  <h3>Your Own Video Files</h3>
+  <p>On the &ldquo;Your own video&rdquo; page, you can open a video or audio file and a subtitle file from your computer. The extension reads them in that page only: they are never uploaded, copied or sent anywhere.</p>
+  <p>For history and saved sentences, it stores the video file's name and size (instead of a YouTube video ID) and the sentence text from the subtitles, on your device like the rest of your history.</p>
+
   <h3>Speech Recognition</h3>
   <p>The extension uses the Web Speech API built into your browser (Chrome) to recognize your speech during practice sessions.</p>
   <p><strong>Hearing yourself:</strong> while you speak, the extension records your attempt so you can play it back next to the speaker. Only your latest attempt is kept, in memory. It is deleted when you move to the next sentence or stop, and is never saved to disk or uploaded. The microphone is only on while you're speaking.</p>
@@ -37,7 +41,7 @@
   <p><strong>Online fallback:</strong> if on-device recognition isn't available (an older Chrome version, or an unsupported language), Chrome sends your audio to Google's speech service for processing. The practice panel shows which mode is in use while you speak. See <a href="https://policies.google.com/privacy">Google's Privacy Policy</a> for how Google handles it.</p>
 
   <h3>Practice History</h3>
-  <p>To let you resume a video and see your progress, the extension saves your practice history in your browser's extension storage: the YouTube video ID and title, your best score for each sentence, where you stopped, how many sentences you practised each day, and a count of the words you missed most (up to 500 words). It stays on your device and is never sent anywhere. Only the 100 most recent videos are kept.</p>
+  <p>To let you resume a video and see your progress, the extension saves your practice history in your browser's extension storage: the YouTube video ID and title (or, for your own files, the file name and size), your best score for each sentence, where you stopped, how many sentences you practised each day, and a count of the words you missed most (up to 500 words). It stays on your device and is never sent anywhere. Only the 100 most recent videos are kept.</p>
   <p>You can delete it any time with <strong>Clear history</strong> in the extension's popup. Removing the extension also deletes it.</p>
 
   <h3>Hearing a Word</h3>

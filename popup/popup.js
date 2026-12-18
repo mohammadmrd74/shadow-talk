@@ -12,6 +12,24 @@ document.getElementById('whats-new').addEventListener('click', (e) => {
 
 renderHistory();
 
+const LOCAL_PAGE = chrome.runtime.getURL('local/index.html');
+
+/** Open the "Your own video" page in a new tab. */
+function openLocalPage(fileName) {
+  const url = fileName ? `${LOCAL_PAGE}?file=${encodeURIComponent(fileName)}` : LOCAL_PAGE;
+  chrome.tabs.create({ url });
+  window.close();
+}
+
+/** History ids of files practised on the "Your own video" page: local:name:size. */
+function isLocal(id) {
+  return String(id).startsWith('local:');
+}
+
+function localFileName(id) {
+  return String(id).split(':').slice(1, -1).join(':');
+}
+
 /** Practice summary and recent videos, from ShadowHistory (this device only). */
 async function renderHistory() {
   const section = document.getElementById('history');
@@ -43,12 +61,21 @@ async function renderHistory() {
   for (const v of s.recent) {
     const li = document.createElement('li');
     const a = document.createElement('a');
-    const t = v.resumeTime != null ? `&t=${Math.floor(v.resumeTime)}s` : '';
-    a.href = `https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}${t}`;
-    a.target = '_blank';
-    a.rel = 'noopener';
+    if (isLocal(v.id)) {
+      a.href = '#';
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        openLocalPage(localFileName(v.id));
+      });
+      a.title = 'Open this file again to continue';
+    } else {
+      const t = v.resumeTime != null ? `&t=${Math.floor(v.resumeTime)}s` : '';
+      a.href = `https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}${t}`;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.title = v.resumeTime != null ? 'Continue where you stopped' : 'Open video';
+    }
     a.textContent = v.title || 'Untitled video';
-    a.title = v.resumeTime != null ? 'Continue where you stopped' : 'Open video';
 
     const meta = document.createElement('div');
     meta.className = 'meta';
@@ -85,14 +112,23 @@ function renderSaved(list) {
     const body = document.createElement('div');
     body.className = 'saved-body';
     const a = document.createElement('a');
-    a.href = momentUrl(b);
-    a.target = '_blank';
-    a.rel = 'noopener';
+    if (isLocal(b.videoId)) {
+      a.href = '#';
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        openLocalPage(localFileName(b.videoId));
+      });
+      a.title = 'Open this file again';
+    } else {
+      a.href = momentUrl(b);
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.title = 'Open the video at this sentence';
+    }
     a.textContent = b.text;
-    a.title = 'Open the video at this sentence';
     const meta = document.createElement('div');
     meta.className = 'meta';
-    meta.textContent = `${b.title || 'YouTube video'} · ${clock(b.start)}`;
+    meta.textContent = `${b.title || (isLocal(b.videoId) ? 'Your video' : 'YouTube video')} · ${clock(b.start)}`;
     body.append(a, meta);
     const rm = document.createElement('button');
     rm.type = 'button';
@@ -133,7 +169,10 @@ function escapeHtml(text) {
 function bookmarksCsv(list) {
   const lines = ['#separator:Comma', '#html:true', '#columns:Front,Back,Tags', '#tags column:3'];
   for (const b of list) {
-    const back = `<a href="${escapeHtml(momentUrl(b))}">${escapeHtml(b.title || 'YouTube video')}</a> (${clock(b.start)})`;
+    // A file on the learner's computer has no link to go back to.
+    const back = isLocal(b.videoId)
+      ? `${escapeHtml(b.title || 'Your video')} (${clock(b.start)})`
+      : `<a href="${escapeHtml(momentUrl(b))}">${escapeHtml(b.title || 'YouTube video')}</a> (${clock(b.start)})`;
     const tags = ['shadow-talk', b.lang].filter(Boolean).map((t) => t.replace(/\s+/g, '_')).join(' ');
     // Fields are HTML (#html:true) and caption text comes from whoever made
     // the video, so the sentence is escaped too.
@@ -241,7 +280,9 @@ chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
       <div class="not-youtube">
         Open a YouTube video to start shadowing.
       </div>
+      <button class="btn btn-secondary" id="local-btn">Practise with your own video file</button>
     `;
+    document.getElementById('local-btn').addEventListener('click', () => openLocalPage());
     return;
   }
 
@@ -249,8 +290,13 @@ chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
     <button class="btn btn-primary" id="toggle-btn">Start Shadow Talk</button>
     <div class="message">
       Click to toggle the Shadow Talk panel on the video page.
+      <a href="#" id="local-link">Or practise with your own video file.</a>
     </div>
   `;
+  document.getElementById('local-link').addEventListener('click', (e) => {
+    e.preventDefault();
+    openLocalPage();
+  });
 
   document.getElementById('toggle-btn').addEventListener('click', () => {
     toggleWithInjection(tab.id);

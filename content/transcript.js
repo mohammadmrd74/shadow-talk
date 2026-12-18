@@ -277,5 +277,51 @@ const ShadowTranscript = (() => {
     return list;
   }
 
-  return { getTranscript, getCaptionLanguage, mergeIntoSentences, stripCues, applyEdits };
+  /**
+   * Parse a subtitle file (SubRip .srt or WebVTT .vtt) into caption segments
+   * ({ text, start, duration } in seconds), in time order. Formatting tags,
+   * speaker tags, dialogue dashes and VTT notes/styles are dropped. Rolling
+   * captions (each cue repeating the previous cue's last line, as in YouTube
+   * auto-captions saved as VTT) keep only the new lines.
+   */
+  function parseSubtitles(text) {
+    const time = /(?:(\d+):)?(\d{1,2}):(\d{2})[.,](\d{1,3})/;
+    const seconds = (m) => (+m[1] || 0) * 3600 + +m[2] * 60 + +m[3] + +m[4].padEnd(3, '0') / 1000;
+    const clean = (line) => _decode(line
+      .replace(/<[^>]*>/g, '')
+      .replace(/\{\\[^}]*\}/g, '')
+      .replace(/&nbsp;/g, ' ')
+      .replace(/&lrm;|&rlm;|[\u200e\u200f]/g, ''))
+      .replace(/^\s*[-–—]\s*/, '')
+      .trim();
+
+    const blocks = String(text).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').split(/\n[ \t]*\n/);
+    const cues = [];
+    for (const block of blocks) {
+      const lines = block.split('\n');
+      const at = lines.findIndex((l) => l.includes('-->'));
+      if (at === -1) continue; // header, NOTE, STYLE, or junk
+      const [from, to] = lines[at].split('-->');
+      const a = time.exec(from);
+      const b = time.exec(to);
+      if (!a || !b) continue;
+      const start = seconds(a);
+      const end = seconds(b);
+      cues.push({ start, end: Math.max(start, end), lines: lines.slice(at + 1).map(clean).filter(Boolean) });
+    }
+    cues.sort((x, y) => x.start - y.start);
+
+    const segments = [];
+    let prevLast = null;
+    for (const cue of cues) {
+      const lines = cue.lines.slice();
+      if (lines.length && lines[0] === prevLast) lines.shift();
+      if (!lines.length) continue;
+      prevLast = lines[lines.length - 1];
+      segments.push({ text: lines.join(' '), start: cue.start, duration: cue.end - cue.start });
+    }
+    return segments;
+  }
+
+  return { getTranscript, getCaptionLanguage, mergeIntoSentences, stripCues, applyEdits, parseSubtitles };
 })();

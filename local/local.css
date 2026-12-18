@@ -1,0 +1,236 @@
+/* "Your own video" page — same tokens as the Welcome page and popup. */
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+:root {
+  --bg: #fff;
+  --surface: #f2f2f2;
+  --text: #0f0f0f;
+  --text-2: #606060;
+  --line: rgba(0, 0, 0, 0.1);
+  --inverse: #fff;
+  --primary-hover: #272727;
+  --secondary-bg: rgba(0, 0, 0, 0.05);
+  --secondary-hover: rgba(0, 0, 0, 0.1);
+  --red: #ff0000;
+  --bad: #cc0000;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f0f0f;
+    --surface: #212121;
+    --text: #f1f1f1;
+    --text-2: #aaa;
+    --line: rgba(255, 255, 255, 0.1);
+    --inverse: #0f0f0f;
+    --primary-hover: #d9d9d9;
+    --secondary-bg: rgba(255, 255, 255, 0.1);
+    --secondary-hover: rgba(255, 255, 255, 0.2);
+    --bad: #ff4e45;
+  }
+}
+
+body {
+  font-family: 'Roboto', 'Arial', sans-serif;
+  font-size: 15px;
+  line-height: 24px;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.brand-sub {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--text-2);
+}
+
+.brand-sub::before {
+  content: '·';
+  margin-right: 10px;
+}
+
+.topbar-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 18px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.btn-primary { background: var(--text); color: var(--inverse); }
+.btn-primary:hover { background: var(--primary-hover); }
+.btn-secondary { background: var(--secondary-bg); color: var(--text); }
+.btn-secondary:hover { background: var(--secondary-hover); }
+
+main {
+  padding: 24px;
+}
+
+/* File pickers */
+.picker {
+  max-width: 720px;
+  margin: 24px auto 0;
+}
+
+h1 {
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin-bottom: 12px;
+}
+
+.lede {
+  font-size: 17px;
+  line-height: 26px;
+  color: var(--text-2);
+  max-width: 60ch;
+}
+
+.drop {
+  margin-top: 28px;
+  padding: 24px;
+  border: 2px dashed var(--line);
+  border-radius: 16px;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.drop.over {
+  border-color: var(--text-2);
+  background: var(--surface);
+}
+
+.drop-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+@media (max-width: 560px) {
+  .drop-row { grid-template-columns: 1fr; }
+}
+
+.file-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.file-btn:hover { background: var(--secondary-hover); }
+
+.file-btn:focus-within {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.file-btn input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.file-label {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.file-name {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.drop-hint {
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--text-2);
+  text-align: center;
+}
+
+.error {
+  margin-top: 16px;
+  color: var(--bad);
+  font-weight: 500;
+}
+
+.notes {
+  margin: 24px 0 0 20px;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--text-2);
+}
+
+.notes li + li { margin-top: 6px; }
+
+/* Player. On wide screens, leave the right side for the panel. */
+.player {
+  max-width: 1100px;
+}
+
+@media (min-width: 1100px) {
+  .player { margin-right: 440px; }
+}
+
+.player video {
+  display: block;
+  width: 100%;
+  max-height: calc(100vh - 150px);
+  background: #000;
+  border-radius: 12px;
+}
+
+.player-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.encoding select {
+  margin-left: 6px;
+  padding: 2px 6px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}

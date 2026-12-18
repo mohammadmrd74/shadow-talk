@@ -33,6 +33,7 @@ Shadowing is a language learning method used by interpreters and polyglots world
 
 FEATURES
 - Works on any YouTube video with captions (manual or auto-generated)
+- Practise your own video or audio files too: open them with their .srt or .vtt subtitles (files stay on your computer)
 - On-device speech recognition in Chrome: your voice stays on your computer (where Chrome supports your language)
 - Word-level scoring with visual diff (correct / close match / missed)
 - Live preview of what you're saying as you speak
